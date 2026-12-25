@@ -5,11 +5,16 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 
 - 应用名：车辆信息　包名：`dev.nx.businfo`
 - minSdk 19 / targetSdk 26 / compileSdk 34
-- 当前版本：**0.10.2**（versionCode 15）
-- **版本规则**：大功能 / 重要修复版本号 +0.1（0.4…0.9、0.10）；小功能增强、小修补不 +0.1（如 0.8 → 0.83、0.10 → 0.10.2）；每次发版 versionCode 仍 +1
+- 当前版本：**0.11**（versionCode 16）
+- **版本规则**：大功能 / 重要修复版本号 +0.1（0.4…0.9、0.10、0.11）；小功能增强、小修补不 +0.1（如 0.8 → 0.83、0.10 → 0.10.2）；每次发版 versionCode 仍 +1
 
 ## 版本记录
 
+- **0.11**（线路详情站点行改版：圆点靠上 + 在途车显示）
+  1. 站点行不再把圆点画在行中心：圆点固定在距行顶 14dp，站名与圆点对齐，圆点以下到行底整段作为“本站→下一站”的路段区；行高仍由内容撑开（`minHeight 56dp`，不硬性固定），末站保留 56dp、下方空白。
+  2. 到站车（`state=1`）仍挂在站名右侧；“在途车”（`state!=1`，正开往下一站）放在它开往的站的前一行行底的在途条里，样式和到站车一致（`ic_bus` + 车次号，最多 3 个 +N），点开弹“在途车辆 · 开往 X”弹框（点车次号弹菜单）。顺带修正数据语义：`bus.order` 是车正开往/即将到达的站序（带 `targetOrder` 请求实测 `order=2,state=0` 的车到 2 站有倒计时），`distanceToSc` 是距该站剩余距离。
+  3. 路况分段重写：行下半段画本段前 `(行高−14)/行高` 权重（按本行行高，精确）；下一行顶部 14dp 是上一段的尾巴，按 56dp 估算取最后 25% 权重，7dp 一块、块中点查颜色（误差 ≤ 3.5dp，行高非 56dp 时另有几 dp 偏差）；不再把整段画两遍。
+  4. 圆点描边色、我的车站整行高亮、按下高亮、不停靠站（灰、不可选）规则不变。
 - **0.10.2**（小修补：长按确认框按钮位置、设置页巴士派迪区域精简）
   1. 长按确认框按钮调换位置：**左侧放动作按钮，右侧固定“取消”**——收藏线路左侧为“确认”（原来是“取消关注”，和右侧“取消”并排容易分不清），最近使用左侧为“删除”（原来是“取消”在左、“删除”在右），右侧均为“取消”。`BaseListFragment` 改为 `setNegativeButton(动作文字, 删除)` + `setPositiveButton(R.string.cancel, null)`，抽象方法 `deletePositive()` 改名 `deleteActionText()`。
   2. 设置页“巴士派迪地区数据”去掉按钮上方的标题 / 说明 / 状态文字，只在“更新巴士派迪地区数据”按钮下方显示三行：`更新于 <日期>`（手动更新后为拉取时间 `yyyy-MM-dd HH:mm`，内置时显示内置数据日期）、`数据日期 <日期>`、`城市个数: N个`。
@@ -72,7 +77,7 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 - 附近线路：受"使用位置"开关控制（默认关）；开启后走权限分支（6.0+ 运行时申请，4.4 安装时授予）→ 定位 → 附近站点列表
 - 城市选择：使用位置开关 + 定位城市（`ncitylist` 带 `lat/lng/gpstype=wgs`，`isGpsCity=1 且 isSupport=1` 才可用，点"使用"才切换）+ 热门/全部城市 + 过滤 + 右侧 A-Z 字母索引
 - 搜索：线路 / 站点分组结果；输入框为空显示**当前城市**的搜索历史（只记点选过的线路/站点，点条目直接打开详情），每条右侧"✕"删单条，最下方居中"清除搜索记录"清空当前城市
-- 线路详情：换向；ActionBar 星标/时钟（发车时间预测）/刷新；顶部"我的车站"最近三辆车（`车次号 时间-距离,几站`，点车次号弹菜单）；站点列表左侧竖线按路况着色（畅通/缓慢/拥堵/不停靠灰），站名下方显示"该站不停靠"/"临时停靠"标签（点"该站不停靠"的站提示 `fakeDesc`），每辆车所在站标公交车图标 + 车次号（最多 3 个 + `+N`，点开看全部）；点站点行设为我的车站并重新请求；按 `line.state` 降级文案
+- 线路详情：换向；ActionBar 星标/时钟（发车时间预测）/刷新；顶部"我的车站"最近三辆车（`车次号 时间-距离,几站`，点车次号弹菜单）；站点列表圆点靠行顶与站名对齐、左侧竖线按路况着色（畅通/缓慢/拥堵/不停靠灰，行顶 14dp 尾巴按 56dp 估算 + 7dp 分块），站名下方显示"该站不停靠"/"临时停靠"标签（点"该站不停靠"的站提示 `fakeDesc`）；到站车辆（`state=1`）在站名右侧标公交车图标 + 车次号（最多 3 个 + `+N`，点开看全部），在途车辆（`state!=1`）在开往站的前一行行底在途条显示（同样只显示车次号，点开“在途车辆 · 开往 X”）；点站点行设为我的车站并重新请求；按 `line.state` 降级文案
 - 站点详情：经过线路 + 到站摘要；点线路进线路详情并定位到该站
 - 车次号菜单（线路详情）：点顶部最近三辆或“该站车辆”弹框里的车次号 → 标题为车次号的菜单：巴士派迪搜索（系统浏览器打开 buspedia.top 搜索页）/ 复制车次号 / 即将到站时提醒（占位）
 - 设置页：主题（深色全黑 / 浅色）、使用位置（默认关）、自动刷新车辆信息（默认开 + 15 秒，滑块 1~120 秒）、巴士派迪地区数据（只有“更新巴士派迪地区数据”按钮 + 下方三行状态：更新于 / 数据日期 / 城市个数，不自动更新），即改即存
@@ -85,7 +90,7 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 
 ```bash
 bash tools/build_apk.sh
-# 产物：dist/车辆信息-0.10.2.apk（同内容英文名 dist/businfo-0.10.2.apk）
+# 产物：dist/车辆信息-0.11.apk（同内容英文名 dist/businfo-0.11.apk）
 ```
 
 依赖（可用环境变量 `SDK_BT` / `ANDROID_JAR` / `JAVA_HOME` 覆盖）：
@@ -124,7 +129,7 @@ app/src/main/
 └─ res/       layout / values(attrs/styles/colors/strings) / drawable-*dpi(ic_bus) / mipmap-*dpi
 tools/        build_apk.sh  strip_method_parameters.py  copy_cn_name.py  make_icons.py  make_bus_icon.py  gen_buspedia_regions.py  debug.keystore
 docs/         DESIGN.md  FINDINGS.md
-dist/         车辆信息-0.10.2.apk（同内容英文名 businfo-0.10.2.apk）、regions.json（提交到 GitHub 的 update/regions.json）
+dist/         车辆信息-0.11.apk（同内容英文名 businfo-0.11.apk）、regions.json（提交到 GitHub 的 update/regions.json）
 ```
 
 ## 数据源要点
@@ -133,7 +138,7 @@ dist/         车辆信息-0.10.2.apk（同内容英文名 businfo-0.10.2.apk）
 - 加密接口：请求带 `cryptoSign = md5(JSON 去花括号、':'→'='、','→'&' + "qwihrnbtmj")`；响应 `encryptResult` 为 Base64 的 AES-256-ECB/PKCS5Padding 密文
 - 城市以城市列表为唯一白名单（476 城）；西安不在列表里（`isSupport=0`），不提供
 - 实时车辆与车次号按城市可用：成都/济南/福州等有车有编号，上海/合肥有车无编号，北京目前返回 `state=-5 暂无车辆信息`
-- 线路详情带 `stationName/nextStationName/targetOrder` 请求时，`buses[].travels[0].travelTime` 就是到"我的车站"的秒数；到站距离 = 车辆到下一站距离 `distanceToSc` + 中间各站 `distanceToSp` 之和
+- 线路详情带 `stationName/nextStationName/targetOrder` 请求时，`buses[].travels[0].travelTime` 就是到"我的车站"的秒数；`bus.order` 是车正开往/即将到达的站序，`state=1` 为到站（`distanceToSc=0`）、`state=0` 为行驶中（在 `order−1` 与 `order` 之间，`distanceToSc` 为距 `order` 站剩余米数）；到站距离 = `distanceToSc` + 中间各站 `distanceToSp` 之和
 
 ## 已知限制
 

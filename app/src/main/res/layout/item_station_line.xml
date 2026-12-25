@@ -2,47 +2,67 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center_vertical"
     android:minHeight="56dp"
-    android:orientation="horizontal"
+    android:orientation="vertical"
     android:paddingLeft="14dp"
     android:paddingRight="16dp"
-    android:paddingTop="6dp"
+    android:paddingTop="4dp"
     android:paddingBottom="6dp">
 
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginLeft="12dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="?attr/appTextPrimary"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tag"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:textColor="#999999"
+                android:textSize="11sp"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/name"
+            android:id="@+id/buses"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="?attr/appTextPrimary"
-            android:textSize="15sp" />
-
-        <TextView
-            android:id="@+id/tag"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
             android:layout_marginTop="1dp"
-            android:textColor="#999999"
-            android:textSize="11sp"
-            android:visibility="gone" />
+            android:drawablePadding="4dp"
+            android:gravity="right|top"
+            android:lineSpacingExtra="2dp"
+            android:maxWidth="205dp"
+            android:textColor="?attr/appBlue"
+            android:textSize="12sp" />
     </LinearLayout>
 
     <TextView
-        android:id="@+id/buses"
+        android:id="@+id/transit"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginLeft="8dp"
+        android:layout_marginLeft="12dp"
+        android:layout_marginTop="3dp"
         android:drawablePadding="4dp"
-        android:gravity="right|center_vertical"
+        android:gravity="left|center_vertical"
         android:lineSpacingExtra="2dp"
-        android:maxWidth="205dp"
+        android:maxWidth="260dp"
         android:textColor="?attr/appBlue"
-        android:textSize="12sp" />
+        android:textSize="12sp"
+        android:visibility="gone" />
 </LinearLayout>

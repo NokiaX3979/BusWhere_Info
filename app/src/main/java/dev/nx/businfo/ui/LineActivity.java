@@ -22,6 +22,7 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import dev.nx.businfo.R;
@@ -44,7 +45,8 @@ import dev.nx.businfo.ui.view.StationIndicatorDrawable;
 /**
  * 线路详情：
  * - 顶部：起讫站（一级标题）、首末班/票价，下方"我的车站"最近三辆车（车次号 时间-距离,几站）；
- * - 下方站点列表：只标出每辆车现在在哪一站（公交车图标 + 车次号，最多 3 个 +N，点开看全部）；
+ * - 下方站点列表：圆点靠行顶与站名对齐；到站车辆（state==1）挂在站名右侧，在途车辆（state!=1，开往下一站）
+ *   放在前一站行底的在途条（公交车图标 + 车次号，最多 3 个 +N，点开看全部）；
  * - 点车次号（顶部三辆 / 该站车辆弹框）弹菜单：巴士派迪搜索 / 复制车次号 / 即将到站时提醒（占位）；
  * - 点站点行把它设为"我的车站"并重新按该站请求到站预测；星标关注、换向、刷新、自动刷新。
  */
@@ -97,6 +99,10 @@ public class LineActivity extends BaseActivity {
 
     private LineDetail detail;
     private BaseAdapter adapter;
+    /** 每行行底"在途条"里的车（state != 1 的车，正开往下一站），按行下标存；没有为 null。 */
+    private List<List<BusInfo>> transitBuses;
+    /** 每行在途条开往的站名（与 transitBuses 同下标）。 */
+    private String[] transitTargets;
 
     private final Poller poller = Poller.create(new Poller.Task() {
         @Override
@@ -123,6 +129,8 @@ public class LineActivity extends BaseActivity {
     private int colorTextPrimary;
     private int colorTextSecondary;
     private float density;
+    /** 圆点距行顶的固定偏移（14dp），站名与圆点对齐；在途车放在圆点以下的路段区。 */
+    private float dotY;
     private RefreshSpinner refreshSpinner;
 
     @Override
@@ -150,6 +158,7 @@ public class LineActivity extends BaseActivity {
             return;
         }
         density = getResources().getDisplayMetrics().density;
+        dotY = 14 * density;
         colorRowBg = Ui.themeColor(this, R.attr.appRowBg);
         colorRowHighlight = Ui.themeColor(this, R.attr.appRowHighlight);
         colorRowPressed = Ui.themeColor(this, R.attr.appRowPressed);
@@ -234,7 +243,7 @@ public class LineActivity extends BaseActivity {
                 }
                 // 背景里画"竖线 + 圆点"：竖线按路段路况着色，"我的车站"整行高亮
                 v.setBackgroundDrawable(new StationIndicatorDrawable(
-                        density, pos == 0, pos == detail.stations.size() - 1, isMine,
+                        density, dotY, pos == 0, pos == detail.stations.size() - 1, isMine,
                         isMine ? colorRowHighlight : colorRowBg, colorRowPressed, colorBlue, isMine ? colorRowHighlight : colorRowBg, dotColor,
                         top == null ? null : top.colors, top == null ? null : top.weights,
                         bottom == null ? null : bottom.colors, bottom == null ? null : bottom.weights));
@@ -250,8 +259,14 @@ public class LineActivity extends BaseActivity {
                     tagView.setVisibility(View.GONE);
                 }
 
+                // 到站车辆（state==1，车已在本站）；在途车（state!=1）由 buildTransit 归到"开往下一站"那一行的行底
+                final List<BusInfo> atStation = new ArrayList<BusInfo>();
+                for (BusInfo b : ArrivalFormatter.busesAtStation(detail, s.order)) {
+                    if (b.state == 1) {
+                        atStation.add(b);
+                    }
+                }
                 TextView busesView = (TextView) v.findViewById(R.id.buses);
-                final List<BusInfo> atStation = ArrivalFormatter.busesAtStation(detail, s.order);
                 if (atStation.isEmpty()) {
                     busesView.setVisibility(View.GONE);
                     busesView.setOnClickListener(null);
@@ -262,7 +277,25 @@ public class LineActivity extends BaseActivity {
                     busesView.setOnClickListener(new View.OnClickListener() {
                         @Override
                         public void onClick(View view) {
-                            showStationBusesDialog(s.sn, atStation);
+                            showBusesDialog("该站车辆 · " + s.sn, atStation);
+                        }
+                    });
+                }
+                // 行底在途条：开往下一站、还在路上的车，和到站车辆一样只显示车次号
+                final List<BusInfo> transit = transitAt(pos);
+                TextView transitView = (TextView) v.findViewById(R.id.transit);
+                if (transit == null || transit.isEmpty()) {
+                    transitView.setVisibility(View.GONE);
+                    transitView.setOnClickListener(null);
+                } else {
+                    transitView.setVisibility(View.VISIBLE);
+                    transitView.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_bus, 0, 0, 0);
+                    transitView.setText(ArrivalFormatter.stationLicenceSummary(transit));
+                    final String target = transitTargetAt(pos);
+                    transitView.setOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            showBusesDialog(target.isEmpty() ? "在途车辆" : "在途车辆 · 开往 " + target, transit);
                         }
                     });
                 }
@@ -564,6 +597,7 @@ public class LineActivity extends BaseActivity {
                 myNsn = (idx + 1 < d.stations.size()) ? d.stations.get(idx + 1).sn : "";
             }
         }
+        buildTransit(d);
         adapter.notifyDataSetChanged();
         updateHeader();
         updateMyStationBlock();
@@ -632,6 +666,50 @@ public class LineActivity extends BaseActivity {
             }
         }
         return -1;
+    }
+
+    /**
+     * 归组"在途车"（state != 1 的车）：车 order=o 表示正开往站序为 o 的站（带上下文请求时 travels[0].travelTime
+     * 就是到 o 站的秒数），它在前一站与 o 站之间，所以放在 o 站那一行（下标 j）的前一行（j-1）的行底在途条里。
+     * 中间有"该站不停靠"的站（order=999）时，在途条落在 j-1（最后一个不停靠站的行底），仍然紧挨着目标站。
+     */
+    private void buildTransit(LineDetail d) {
+        int n = d.stations.size();
+        transitBuses = new ArrayList<List<BusInfo>>(n);
+        transitTargets = new String[n];
+        for (int i = 0; i < n; i++) {
+            transitBuses.add(null);
+        }
+        for (BusInfo b : d.buses) {
+            if (b.state == 1 || b.order <= 0 || b.order == 999) {
+                continue;
+            }
+            int j = indexOfOrder(b.order);
+            if (j <= 0) {
+                continue;
+            }
+            List<BusInfo> group = transitBuses.get(j - 1);
+            if (group == null) {
+                group = new ArrayList<BusInfo>();
+                transitBuses.set(j - 1, group);
+            }
+            group.add(b);
+            transitTargets[j - 1] = d.stations.get(j).sn;
+        }
+    }
+
+    private List<BusInfo> transitAt(int pos) {
+        if (transitBuses == null || pos < 0 || pos >= transitBuses.size()) {
+            return null;
+        }
+        return transitBuses.get(pos);
+    }
+
+    private String transitTargetAt(int pos) {
+        if (transitTargets == null || pos < 0 || pos >= transitTargets.length) {
+            return "";
+        }
+        return transitTargets[pos] == null ? "" : transitTargets[pos];
     }
 
     private void updateHeader() {
@@ -780,11 +858,11 @@ public class LineActivity extends BaseActivity {
         poller.schedule(this, resumed && !isFinishing(), failCount);
     }
 
-    /** 该站车辆弹框：每行一辆车，点车次号弹菜单（无编号车辆点了没反应）。 */
-    private void showStationBusesDialog(String stationName, final List<BusInfo> buses) {
+    /** 车辆列表弹框（该站车辆 / 在途车辆）：每行一辆车，点车次号弹菜单（无编号车辆点了没反应）。 */
+    private void showBusesDialog(String title, final List<BusInfo> buses) {
         final List<String> lines = ArrivalFormatter.stationBusDialogLines(buses);
         new AlertDialog.Builder(this)
-                .setTitle("该站车辆 · " + stationName)
+                .setTitle(title)
                 .setItems(lines.toArray(new String[lines.size()]), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {

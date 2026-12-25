@@ -1,6 +1,6 @@
 # 车辆信息 · 设计与实现说明（Android 4.4 Holo）
 
-> 状态：**0.10.2**（2026-12-25）。构建方法、版本记录见根目录 `README.md`；接口调研与踩坑记录见 `docs/FINDINGS.md`。
+> 状态：**0.11**（2026-12-25）。构建方法、版本记录见根目录 `README.md`；接口调研与踩坑记录见 `docs/FINDINGS.md`。
 > 本文只描述**当前实现**与关键决策，不再保留早期思路稿。
 
 ## 1. 定位与约束
@@ -68,11 +68,13 @@
   - 选站后带 `stationName / nextStationName / targetOrder` 重新请求线路详情；请求发出后用户又点了别的站（`order != myOrder`）则丢弃旧结果并重发。
   - **最近三辆车**：带上下文请求返回的 `buses[]` 中，将到该站的车 `travels[0].travelTime` 即到站秒数，已过站的车 `travels` 为空排除；按车辆 `order` 从大到小取前 3，每行 `<车次号> <时间>-<距离>,<几站>`（如 `42277 18分钟-3.8公里,8站`；到站中的车显示 `已到站/即将到站-0米,本站`；无编号省略车次号；车次号蓝色加粗、无前置图标）。距离 = 车辆 `distanceToSc` + 按站点数组顺序累加到我的车站的各站 `distanceToSp`。无车显示"附近暂无车辆"。
 - **车次号菜单**：顶部最近三辆的车次号是单独的蓝色加粗 TextView（可点），"该站车辆"弹框里每行（车次号）也可点；点击弹 `AlertDialog`，**标题 = 车次号**，三项：**巴士派迪搜索**（系统默认浏览器打开 `https://buspedia.top/search?name=<规范化车次号>&filter=v[&region=<映射id>]`）/ **复制车次号**（`ClipboardManager` + toast "已复制车次号"）/ **即将到站时提醒**（未来规划，先预留入口，点了 toast "即将到站提醒功能开发中，敬请期待"）。没有车次号的车不弹。
-- **站点列表（只显示车在哪）**：每行左侧自绘背景 `StationIndicatorDrawable`（整行底色 + 竖线 + 圆点）；"我的车站"整行高亮，按下时 `state_pressed` 画 `appRowPressed`。
-  - **路况着色**：`roads[i]` 是 `stations[i] → stations[i+1]` 的若干段（`{TPC, TVL}`）；行上半段用 `roads[i-1]`、下半段用 `roads[i]`，多段按 `TPC` 权重分段着色。颜色取自网页 CSS：TVL 1 畅通 `#4FB80D`、2 缓慢 `#F08D26`、3 拥堵 `#E62E25`、4 严重拥堵 `#B62315`、-99 特殊路段 `#999999`、0/其它 `#AAAAAA`；圆点描边跟随下方路段颜色，没有路况数据时退回 Holo 蓝。
+- **站点列表（车在哪 + 在途）**：仍是 `ListView` + 每行 `item_station_line.xml`（不用 Canvas 自绘，0.11 改版）；行高仍由内容撑开（`minHeight 56dp`，不硬性固定）。每行左侧自绘背景 `StationIndicatorDrawable`（整行底色 + 竖线 + 圆点）；"我的车站"整行高亮，按下时 `state_pressed` 画 `appRowPressed`。
+  - **圆点靠上**：圆点固定在距行顶 `dotY = 14dp`（行 `paddingTop 4dp` + 15sp 站名行高约 20dp，站名与圆点对齐）；圆点以下到行底是"本站→下一站"的路段区；末站不画下半段（保留 56dp，下方空白），首站不画行顶尾巴。
+  - **路况着色**：`roads[i]` 是 `stations[i] → stations[i+1]` 的若干段（`{TPC, TVL}`）。行 i 的下半段 `[dotY, 行高]` 画 `roads[i]` 的**前 `(行高 − dotY)/行高` 权重部分**（按本行行高，颜色块长度 = 权重占比 × 行高，精确）；行 i+1 的顶部 `[0, dotY]` 是上一段路的**尾巴**：两站间距按 **56dp 估算**，取 `roads[i]` 最后 `dotY/56dp`（14/56 = 25%）的权重，按 **7dp 分块**（14dp → 2 块），每块取中点位置查颜色（误差 ≤ 半块 3.5dp；行高不是 56dp 时另有几 dp 偏差）。不再像 0.10 那样把整段画两遍。颜色取自网页 CSS：TVL 1 畅通 `#4FB80D`、2 缓慢 `#F08D26`、3 拥堵 `#E62E25`、4 严重拥堵 `#B62315`、-99 特殊路段 `#999999`、0/其它 `#AAAAAA`；圆点描边跟随下方路段（`roads[i]`）第一块颜色，没有路况数据时退回 Holo 蓝。
   - **站点标签**：`stationTags[]`（`{name, color?}`）或 `specialLabel` 显示在站名下方（11sp，默认 `#999999`）："该站不停靠"、"临时停靠"等。
   - **不停靠站**（`special=1`，`order=999`，`specialOrder` 仍连续）：站名灰色、不能设为我的车站，点击 Toast 显示接口 `fakeDesc`（如"该站点车辆暂不停靠，恢复时间未定"）。
-  - **车辆位置**：`bus.order == 站序` 的站，行右侧显示公交车小图标（`ic_bus`）+ 车次号（最多 3 个，再多 `+N`）；同站多辆点右侧弹"该站车辆 · 站名"对话框（每行一个编号/无编号车辆，最多 10 行，超出"…共 N 辆"；点车次号弹车次号菜单）；无车留空。
+  - **到站车辆**（`state == 1`，`bus.order == 站序`）：行右侧显示公交车小图标（`ic_bus`）+ 车次号（最多 3 个，再多 `+N`）；点右侧弹"该站车辆 · 站名"对话框（每行一个编号/无编号车辆，最多 10 行，超出"…共 N 辆"；点车次号弹车次号菜单）；无车留空。
+  - **在途车辆**（`state != 1`）：`bus.order = o` 表示车正开往站序 o 的站、在 o−1 与 o 之间（见 §5.3），所以显示在 o 站那一行的**前一行（j−1）行底的在途条** `transit` 里（中间有"该站不停靠"的站时落在最后一个不停靠站的行底，仍紧挨目标站）；样式与到站车辆一致（`ic_bus` + 车次号，最多 3 个 +N，不显示距离/时间）；点开弹"在途车辆 · 开往 X"对话框（X 为目标站名，点车次号同样弹车次号菜单）。`buildTransit()` 在每次加载成功后按站序归组，在途条只在行内出现/消失，不增删行。
 - **按 `line.state` 降级**：非 0 时不算到站，顶部"我的车站"下方（或未选站时的块内）只显示文案：`-1 等待发车`、`-2 暂无车辆时间`、`-3 本线路末班时间已过`、`-4 首班未到`、`-5 暂无车辆信息`、`-10 线路调整中`（`desc` 非空优先用 `desc`）。
 - **换向**：用 `otherlines[0].lineId` 重新加载另一方向；换向后站点序列不同，"我的车站"清空重选。
 - 关注：只存 `{cityId, lineId, name, startSn, endSn}`，不缓存线路数据；`lineId` 带方向，换向后的另一方向单独算一条。
@@ -147,7 +149,7 @@
 ### 5.3 关键字段
 
 - `line.state`：0 正常、-1 等待发车、-2 暂无车辆时间、-3 末班已过、-4 首班未到、-5 暂无车辆信息、-10 线路调整。
-- 车辆：`licence`（车次号，可空）、`order`（当前所在站序，与站点 `order` 对应；不停靠站 `order=999`）、`state`（0 行驶/1 到站）、`travels[0].travelTime`（无站点上下文时到终点站；带上下文时到"我的车站"；已过站为空）、`distanceToSc`（到下一站距离）。
+- 车辆：`licence`（车次号，可空）、`order`（**车正开往/即将到达的站序**，与站点 `order` 对应；不停靠站 `order=999`）、`state`（1 到站，此时 `distanceToSc=0`；0 行驶中，车在 `order−1` 与 `order` 之间）、`travels[0].travelTime`（无站点上下文时到终点站；带上下文时到"我的车站"；已过站为空）、`distanceToSc`（距 `order` 站还剩多少米）。实测（2026-12-25，成都 1 路/荆州 10 路）：带 `targetOrder=2` 请求时 `order=2, state=0` 的车 `travels[0].travelTime` 就是到 2 站的秒数；`state=1` 的车 `order` 即所在站且 `distanceToSc=0`。
 - 站点：`sId, sn, order, distanceToSp, special, specialLabel, fakeDesc, stationTags[{name,color}]`；`roads[i]` 为第 i 段路况块数组 `{TPC, TVL}`。
 
 ### 5.4 巴士派迪（buspedia.top）车次号搜索
@@ -190,7 +192,7 @@ app/src/main/assets/regions.json   内置巴士派迪地区表（tools/gen_buspe
 - 本机没有 Gradle：`bash tools/build_apk.sh` 依次做 aapt2 compile/link → `javac --release 8` → `tools/strip_method_parameters.py` → d8 → 塞入 classes.dex → zipalign → apksigner（v1+v2+v3，`tools/debug.keystore`），产物 `dist/车辆信息-<版本>.apk`（英文名 `businfo-<版本>.apk`，由 `tools/copy_cn_name.py` 复制）。
 - 依赖：`D:\soft\android-14`（build-tools 34）、`D:\soft\platform34b\android-34\android.jar`、Zulu 21（可用 `SDK_BT` / `ANDROID_JAR` / `JAVA_HOME` / `D8_JAR` 覆盖）。
 - **javac 21 与旧 D8 的坑**：JDK 21 会给匿名类/桥接方法的合成参数写 `<no name> mandated` 的 `MethodParameters`，build-tools 34 自带 D8（R8 8.2.2-dev）解析时 NPE；`strip_method_parameters.py` 在 d8 前剥掉该属性（不影响运行）。替代方案：JDK 17 编译，或换 R8 8.5+ 的 d8.jar（`D8_JAR=...`）。
-- **版本规则**：大功能 / 重要修复 versionName +0.1（0.4…0.9→0.10）；小功能增强、小修补不 +0.1（如 0.8→0.83、0.85→0.9 为清理+整理、0.10→0.10.2）；每次发版 versionCode +1。当前 **0.10.2 / versionCode 15**。改版本要同步 `tools/build_apk.sh`、`AndroidManifest.xml`、`app/build.gradle` 和关于页文案（含构建日期到分钟）。
+- **版本规则**：大功能 / 重要修复 versionName +0.1（0.4…0.9→0.10、0.10→0.11）；小功能增强、小修补不 +0.1（如 0.8→0.83、0.85→0.9 为清理+整理、0.10→0.10.2）；每次发版 versionCode +1。当前 **0.11 / versionCode 16**。改版本要同步 `tools/build_apk.sh`、`AndroidManifest.xml`、`app/build.gradle` 和关于页文案（含构建日期到分钟）。
 
 ## 9. 后续计划
 
