@@ -19,20 +19,31 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp">
+            android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/line_route"
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:ellipsize="end"
-                android:singleLine="true"
-                android:textColor="?attr/appTextPrimary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/line_route"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="?attr/appTextPrimary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/line_meta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="?attr/appTextSecondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
             <Button
                 android:id="@+id/btn_swap"
@@ -42,14 +53,6 @@
                 android:layout_marginLeft="8dp"
                 android:text="换向" />
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/line_meta"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="0dp"
-            android:textColor="?attr/appTextSecondary"
-            android:textSize="12sp" />
 
         <View
             android:layout_width="match_parent"
@@ -69,16 +72,26 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:includeFontPadding="false"
                 android:singleLine="true"
                 android:textColor="?attr/appTextSecondary"
                 android:textSize="12sp" />
 
-            <Button
+            <TextView
                 android:id="@+id/btn_same_stop"
-                style="?android:attr/buttonStyleSmall"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:singleLine="true"
                 android:text="@string/same_stop"
+                android:textColor="?attr/appBlue"
+                android:textSize="14sp"
                 android:visibility="gone" />
         </LinearLayout>
 

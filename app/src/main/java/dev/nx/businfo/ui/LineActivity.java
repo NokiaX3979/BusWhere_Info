@@ -9,6 +9,8 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -91,7 +93,8 @@ public class LineActivity extends BaseActivity {
     private TextView tvRoute;
     private TextView tvMeta;
     private TextView tvMyStation;
-    private Button btnSameStop;
+    /** “同站线路”：小号描边按钮（TextView + 自绘圆角描边背景，比 Holo Button 矮很多，和“我的车站”同一行）。 */
+    private TextView btnSameStop;
     private LinearLayout myBusContainer;
     private TextView tvStatus;
     private Button btnSwap;
@@ -175,7 +178,8 @@ public class LineActivity extends BaseActivity {
         tvRoute = (TextView) findViewById(R.id.line_route);
         tvMeta = (TextView) findViewById(R.id.line_meta);
         tvMyStation = (TextView) findViewById(R.id.tv_my_station);
-        btnSameStop = (Button) findViewById(R.id.btn_same_stop);
+        btnSameStop = (TextView) findViewById(R.id.btn_same_stop);
+        btnSameStop.setBackgroundDrawable(chipBackground());
         btnSameStop.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -710,6 +714,27 @@ public class LineActivity extends BaseActivity {
             return "";
         }
         return transitTargets[pos] == null ? "" : transitTargets[pos];
+    }
+
+    /** “同站线路”小按钮背景：透明底 + 1dp 分隔线色描边、圆角，按下时填 appRowPressed。 */
+    private StateListDrawable chipBackground() {
+        int stroke = Math.max(1, (int) density);
+        int radius = (int) (4 * density);
+        int divider = Ui.themeColor(this, R.attr.appDivider);
+        GradientDrawable normal = new GradientDrawable();
+        normal.setShape(GradientDrawable.RECTANGLE);
+        normal.setCornerRadius(radius);
+        normal.setStroke(stroke, divider);
+        normal.setColor(0x00000000);
+        GradientDrawable pressed = new GradientDrawable();
+        pressed.setShape(GradientDrawable.RECTANGLE);
+        pressed.setCornerRadius(radius);
+        pressed.setStroke(stroke, divider);
+        pressed.setColor(colorRowPressed);
+        StateListDrawable bg = new StateListDrawable();
+        bg.addState(new int[]{android.R.attr.state_pressed}, pressed);
+        bg.addState(new int[]{}, normal);
+        return bg;
     }
 
     private void updateHeader() {

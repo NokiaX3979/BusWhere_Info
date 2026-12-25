@@ -5,11 +5,14 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 
 - 应用名：车辆信息　包名：`dev.nx.businfo`
 - minSdk 19 / targetSdk 26 / compileSdk 34
-- 当前版本：**0.11.2**（versionCode 18）
+- 当前版本：**0.11.3**（versionCode 19）
 - **版本规则**：大功能 / 重要修复版本号 +0.1（0.4…0.9、0.10、0.11）；小功能增强、小修补不 +0.1（如 0.8 → 0.83、0.10 → 0.10.2）；每次发版 versionCode 仍 +1
 
 ## 版本记录
 
+- **0.11.3**（小修补：换向按钮居中、同站线路改矮按钮）
+  1. 头部改成“左列 = 起讫站 + 首末班/票价（竖排），右侧换向按钮整列垂直居中”，按钮中心 = `line_route + line_meta` 总高的一半。
+  2. “同站线路”从 Holo `buttonStyleSmall`（约 37dp 高）改为 `TextView` + 自绘圆角描边背景（透明底、1dp `appDivider` 描边、按下填 `appRowPressed`），文字 14sp 不变，上下内边距 3dp（约 23dp 高）、左右 12dp（略变宽）；“我的车站”行高度随之从约 37dp 降到约 23dp，两者同一行。
 - **0.11.2**（小修补：线路详情头部间距收紧）
   1. 线路详情顶部“起讫站 + 换向”一栏压缩：头部 `paddingTop` 12dp→4dp、`paddingBottom` 10dp→8dp，起讫站行上下各 2dp（行高 ≈ 换向按钮高 + 4dp），首末班/票价行去掉上边距，分隔线上间距 10dp→6dp。
 - **0.11.1**（小修补：在途车辆位置与到站车辆对齐）
@@ -94,7 +97,7 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 
 ```bash
 bash tools/build_apk.sh
-# 产物：dist/车辆信息-0.11.2.apk（同内容英文名 dist/businfo-0.11.2.apk）
+# 产物：dist/车辆信息-0.11.3.apk（同内容英文名 dist/businfo-0.11.3.apk）
 ```
 
 依赖（可用环境变量 `SDK_BT` / `ANDROID_JAR` / `JAVA_HOME` 覆盖）：
@@ -133,7 +136,7 @@ app/src/main/
 └─ res/       layout / values(attrs/styles/colors/strings) / drawable-*dpi(ic_bus) / mipmap-*dpi
 tools/        build_apk.sh  strip_method_parameters.py  copy_cn_name.py  make_icons.py  make_bus_icon.py  gen_buspedia_regions.py  debug.keystore
 docs/         DESIGN.md  FINDINGS.md
-dist/         车辆信息-0.11.2.apk（同内容英文名 businfo-0.11.2.apk）、regions.json（提交到 GitHub 的 update/regions.json）
+dist/         车辆信息-0.11.3.apk（同内容英文名 businfo-0.11.3.apk）、regions.json（提交到 GitHub 的 update/regions.json）
 ```
 
 ## 数据源要点
