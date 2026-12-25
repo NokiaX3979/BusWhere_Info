@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">车辆信息</string>
+
+    <string name="tab_favorite">收藏线路</string>
+    <string name="tab_recent">最近使用</string>
+    <string name="tab_nearby">附近线路</string>
+
+    <string name="menu_search">搜索</string>
+    <string name="menu_refresh">刷新</string>
+    <string name="menu_settings">设置</string>
+    <string name="menu_about">关于</string>
+
+    <string name="go_search">去搜索</string>
+    <string name="enable_location">开启位置</string>
+    <string name="retry">重试</string>
+    <string name="confirm">确定</string>
+    <string name="cancel">取消</string>
+
+    <string name="search_hint">输入线路号或站点名</string>
+    <string name="search_history_title">搜索历史</string>
+    <string name="clear_search_history">清除搜索记录</string>
+    <string name="no_history">暂无搜索历史</string>
+    <string name="no_result">没有找到相关线路或站点</string>
+    <string name="searching">搜索中…</string>
+
+    <string name="empty_favorite">还没有关注的线路\n去线路详情点星标就能收藏</string>
+    <string name="empty_recent">还没有最近使用记录</string>
+    <string name="empty_nearby_off">已关闭位置功能\n开启后可按距离查看附近站点</string>
+    <string name="empty_nearby_locating">正在定位…</string>
+    <string name="empty_stop">暂无线路信息</string>
+
+    <string name="loading">加载中…</string>
+
+    <string name="favorite_added">已关注</string>
+    <string name="favorite_removed">已取消关注</string>
+    <string name="history_cleared">已清除搜索记录</string>
+    <string name="permission_denied_city">未授予定位权限，可手动选择城市</string>
+    <string name="permission_denied_location">未授予定位权限</string>
+
+    <string name="settings_title">设置</string>
+    <string name="settings_location">使用位置</string>
+    <string name="settings_location_desc">开启后可定位当前城市、查看附近站点</string>
+    <string name="settings_auto_refresh">自动刷新车辆信息</string>
+    <string name="settings_auto_refresh_desc">关闭后只能点刷新按钮手动更新车辆信息</string>
+    <string name="settings_second_value">每 %1$d 秒</string>
+    <string name="settings_second_min">1 秒</string>
+    <string name="settings_second_max">120 秒</string>
+
+    <string name="city_select_title">选择城市</string>
+    <string name="city_switch_title">切换城市</string>
+    <string name="city_filter_hint">搜索城市</string>
+    <string name="city_hot">热门城市</string>
+    <string name="city_all">全部城市</string>
+    <string name="city_none">没有找到匹配的城市</string>
+    <string name="city_loading">正在加载城市列表…</string>
+    <string name="city_load_failed">城市列表加载失败，点此重试</string>
+    <string name="city_locating">正在定位…</string>
+    <string name="city_located">定位到：%1$s</string>
+    <string name="city_located_unsupported">定位到：%1$s（暂未接入）</string>
+    <string name="city_locate_failed">无法定位，请手动选择</string>
+    <string name="city_location_off">使用位置已关闭</string>
+    <string name="city_use">使用</string>
+
+    <string name="same_stop">同站线路</string>
+    <string name="timetable_title">发车时间预测</string>
+    <string name="timetable_tip">本页面提供的发车预测来自于数据分析程序和用户提交的数据，仅供参考</string>
+    <string name="timetable_morning_peak">早高峰</string>
+    <string name="timetable_evening_peak">晚高峰</string>
+    <string name="timetable_empty">暂无发车时间预测</string>
+    <string name="timetable_meta">首 %1$s · 末 %2$s</string>
+
+    <string name="buspedia_search">巴士派迪搜索</string>
+    <string name="copy_licence">复制车次号</string>
+    <string name="remind_arrival">即将到站时提醒</string>
+    <string name="remind_not_ready">即将到站提醒功能开发中，敬请期待</string>
+    <string name="licence_copied">已复制车次号</string>
+    <string name="no_browser">没有可用的浏览器</string>
+
+    <string name="settings_buspedia_update">更新巴士派迪地区数据</string>
+    <string name="settings_buspedia_updating">更新中…</string>
+    <string name="settings_buspedia_status">更新于 %1$s\n数据日期 %2$s\n城市个数: %3$d个</string>
+    <string name="buspedia_updated">已更新：%1$d 个城市（数据日期 %2$s）</string>
+</resources>

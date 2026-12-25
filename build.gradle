@@ -1,0 +1,4 @@
+// 根构建脚本。本机没有 Gradle 时可以用 tools/build_apk.sh 直接调 SDK 工具出包。
+plugins {
+    id 'com.android.application' version '7.4.2' apply false
+}

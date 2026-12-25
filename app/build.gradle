@@ -1,0 +1,30 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "dev.nx.businfo"
+        minSdk 19
+        targetSdk 26
+        versionCode 15
+        versionName "0.10.2"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+}
+
+// 零第三方依赖：JSON 用系统 org.json，网络用 HttpsURLConnection。
+dependencies {
+}

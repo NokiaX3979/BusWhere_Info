@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 主题里可切换的颜色；AppTheme（深色）与 AppThemeLight（浅色）各给一套值 -->
+    <declare-styleable name="AppColors">
+        <attr name="appBg" format="color" />
+        <attr name="appRowBg" format="color" />
+        <attr name="appRowHighlight" format="color" />
+        <attr name="appRowPressed" format="color" />
+        <attr name="appTextPrimary" format="color" />
+        <attr name="appTextSecondary" format="color" />
+        <attr name="appTextHint" format="color" />
+        <attr name="appDivider" format="color" />
+        <attr name="appDividerLight" format="color" />
+        <attr name="appSectionBg" format="color" />
+        <attr name="appBlue" format="color" />
+    </declare-styleable>
+</resources>
