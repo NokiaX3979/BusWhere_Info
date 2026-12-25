@@ -1,14 +1,14 @@
 package dev.nx.businfo.ui.view;
 
 import android.content.Context;
-import android.graphics.drawable.RotateDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.MenuItem;
 
 /**
- * 刷新按钮的"转圈"动画：不换图标，而是把刷新图标本身（系统 ic_popup_sync）包进 RotateDrawable 连续旋转。
+ * 刷新按钮的"转圈"动画：不换图标，而是把刷新图标本身（系统 ic_popup_sync）包进自写的 RotatingDrawable 连续旋转。
  * 好处：尺寸与静态图标完全一致，不会像 ProgressBar 小转圈那样因 ROM 尺寸不同把左边的搜索图标挤动位置。
+ * 不用系统 RotateDrawable：它的 setDrawable() 是 API 21+，Android 4.4 上会 NoSuchMethodError（0.84 引入的坑，0.11.6 修复）。
  */
 public class RefreshSpinner {
 
@@ -17,7 +17,7 @@ public class RefreshSpinner {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Context context;
     private MenuItem item;
-    private RotateDrawable rotate;
+    private RotatingDrawable rotate;
     private boolean spinning = false;
     private int level = 0;
 
@@ -84,8 +84,7 @@ public class RefreshSpinner {
         if (item == null) {
             return;
         }
-        rotate = new RotateDrawable();
-        rotate.setDrawable(context.getResources().getDrawable(android.R.drawable.ic_popup_sync));
+        rotate = new RotatingDrawable(context.getResources().getDrawable(android.R.drawable.ic_popup_sync));
         rotate.setLevel(level);
         item.setIcon(rotate);
         handler.removeCallbacks(tick);

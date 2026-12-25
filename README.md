@@ -5,11 +5,14 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 
 - 应用名：车辆信息　包名：`dev.nx.businfo`
 - minSdk 19 / targetSdk 26 / compileSdk 34
-- 当前版本：**0.11.5**（versionCode 21）
+- 当前版本：**0.11.6**（versionCode 22）
 - **版本规则**：大功能 / 重要修复版本号 +0.1（0.4…0.9、0.10、0.11）；小功能增强、小修补不 +0.1（如 0.8 → 0.83、0.10 → 0.10.2）；每次发版 versionCode 仍 +1
 
 ## 版本记录
 
+- **0.11.6**（修复 Android 4.4 点刷新闪退）
+  1. 4.4 真机点刷新报 `NoSuchMethodError: android.graphics.drawable.RotateDrawable.setDrawable`：`RotateDrawable.setDrawable()` 是 API 21+ 的方法，0.84 引入的转圈动画在 API 19 上不存在（不是 ROM 问题，是系统版本限制）。
+  2. 新增自写的 `ui/view/RotatingDrawable`（只依赖 API 1 的 `Canvas.rotate`/`Drawable` 接口：绕中心按 level 旋转内层图标，转发 alpha/colorFilter/state/tint），`RefreshSpinner` 改用它；首页、线路详情、站点详情的刷新转圈在 4.4 与高版本上一致。
 - **0.11.5**（小修补：“已到站”文案精简）
   1. 线路详情顶部“我的车站”最近三辆：已在本站的车（`state=1`、`stopsAway<=0`）只显示“已到站”，不再带“-0米,本站”；“即将到站”（`state=0`）仍按原格式显示（`即将到站-<距离>,本站`），路上车辆格式不变（`ArrivalFormatter.topBusRest`）。
 - **0.11.4**（小修补：“同站线路”换回原 Holo 小按钮）
@@ -101,7 +104,7 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 
 ```bash
 bash tools/build_apk.sh
-# 产物：dist/车辆信息-0.11.5.apk（同内容英文名 dist/businfo-0.11.5.apk）
+# 产物：dist/车辆信息-0.11.6.apk（同内容英文名 dist/businfo-0.11.6.apk）
 ```
 
 依赖（可用环境变量 `SDK_BT` / `ANDROID_JAR` / `JAVA_HOME` 覆盖）：
@@ -135,12 +138,12 @@ app/src/main/
 │  └─ ui/     BaseActivity  MainActivity  CityActivity  SearchActivity  LineActivity
 │             StopActivity  TimetableActivity  SettingsActivity  Refreshable
 │             fragment/ BaseListFragment FavoriteFragment RecentFragment NearbyFragment
-│             view/ SwipePager  RefreshSpinner  StationIndicatorDrawable
+│             view/ SwipePager  RefreshSpinner  RotatingDrawable  StationIndicatorDrawable
 ├─ assets/   regions.json（内置巴士派迪地区表）
 └─ res/       layout / values(attrs/styles/colors/strings) / drawable-*dpi(ic_bus) / mipmap-*dpi
 tools/        build_apk.sh  strip_method_parameters.py  copy_cn_name.py  make_icons.py  make_bus_icon.py  gen_buspedia_regions.py  debug.keystore
 docs/         DESIGN.md  FINDINGS.md
-dist/         车辆信息-0.11.5.apk（同内容英文名 businfo-0.11.5.apk）、regions.json（提交到 GitHub 的 update/regions.json）
+dist/         车辆信息-0.11.6.apk（同内容英文名 businfo-0.11.6.apk）、regions.json（提交到 GitHub 的 update/regions.json）
 ```
 
 ## 数据源要点

@@ -1,6 +1,6 @@
 # 车辆信息 · 设计与实现说明（Android 4.4 Holo）
 
-> 状态：**0.11.5**（2026-12-25）。构建方法、版本记录见根目录 `README.md`；接口调研与踩坑记录见 `docs/FINDINGS.md`。
+> 状态：**0.11.6**（2026-12-25）。构建方法、版本记录见根目录 `README.md`；接口调研与踩坑记录见 `docs/FINDINGS.md`。
 > 本文只描述**当前实现**与关键决策，不再保留早期思路稿。
 
 ## 1. 定位与约束
@@ -38,7 +38,7 @@
 - **关于**文案：`车辆信息 v<版本号> by NokiaX` / `数据来源：车来了网页接口` / `城市与实时数据以接口实际返回为准` / `仅供个人学习使用` / `构建日期：yyyy-MM-dd HH:mm`（发版时更新）。
 - 3 个 Tab（ActionBar Tabs，四字全称）：**收藏线路**（默认）/ **最近使用** / **附近线路**。原第 4 个 Tab“路线规划”已删除（原因见第 9 节）。
 - **跟手滑动切页**：内容区是自写的 `SwipePager`（只用系统 `Scroller`/`VelocityTracker`/`ViewConfiguration`）。3 个 Tab 页各占一个页面容器（`page_0..page_2`），3 个 Fragment 一次性 `add`。拖动时 `scrollTo` 跟手（到头夹紧）；松手若甩动 > 400dp/s 或拖动 > 1/3 屏宽则平滑滚到相邻页（约 200–420ms，目标页以拖动开始时的页为基准，拖过半页不会多翻一页），否则回弹；拖动/惯性滚动中最近一页变化时回调 `onPageScrolled`，首页**过半即切换 ActionBar 标签**；停稳后 `onPageSelected` 通知旧页 `onHidden()`、新页 `onShown()` 并同步标签。点 Tab 调 `setCurrentPage(pos, true)` 平滑滚过去（不触发中间标签闪烁）。竖向滑动交给列表。
-- **刷新按钮**：`RefreshSpinner` 把刷新图标本身（`ic_popup_sync`）包进 `RotateDrawable` 连续旋转（尺寸与静态图标一致，不会被 ROM 改过的 ProgressBar 尺寸挤动其他图标）。首页按**实际刷新完成**停止：`Refreshable.onRefreshRequested(Runnable done)`——附近线路加载真正结束才 `done`，收藏/最近立即 `done`，首页保证至少转 400ms。
+- **刷新按钮**：`RefreshSpinner` 把刷新图标本身（`ic_popup_sync`）包进自写的 `RotatingDrawable`（绕中心按 `level` 0~10000 旋转 0~360°，转发 alpha/colorFilter/state/tint；尺寸与静态图标一致，不会被 ROM 改过的 ProgressBar 尺寸挤动其他图标）。**不用系统 `RotateDrawable`**：它的 `setDrawable()` 是 API 21+，Android 4.4 上会 `NoSuchMethodError`（0.84 引入，0.11.6 修复）。首页按**实际刷新完成**停止：`Refreshable.onRefreshRequested(Runnable done)`——附近线路加载真正结束才 `done`，收藏/最近立即 `done`，首页保证至少转 400ms。
 - **Tab 页回调**：`Refreshable` = `onShown()` / `onHidden()` / `onRefreshRequested(Runnable done)`，由 MainActivity 在切页、回到前台时调用（Fragment 自身不再处理 onResume/onHiddenChanged）。
 
 ### 3.2 城市选择 CityActivity
@@ -181,7 +181,7 @@ app/src/main/java/dev/nx/businfo/
 └─ ui/     BaseActivity  MainActivity  CityActivity  SearchActivity  LineActivity
            StopActivity  TimetableActivity  SettingsActivity  Refreshable
            fragment/ BaseListFragment  FavoriteFragment  RecentFragment  NearbyFragment
-           view/     SwipePager  RefreshSpinner  StationIndicatorDrawable
+           view/     SwipePager  RefreshSpinner  RotatingDrawable  StationIndicatorDrawable
 app/src/main/assets/regions.json   内置巴士派迪地区表（tools/gen_buspedia_regions.py 生成）
 ```
 
@@ -193,7 +193,7 @@ app/src/main/assets/regions.json   内置巴士派迪地区表（tools/gen_buspe
 - 本机没有 Gradle：`bash tools/build_apk.sh` 依次做 aapt2 compile/link → `javac --release 8` → `tools/strip_method_parameters.py` → d8 → 塞入 classes.dex → zipalign → apksigner（v1+v2+v3，`tools/debug.keystore`），产物 `dist/车辆信息-<版本>.apk`（英文名 `businfo-<版本>.apk`，由 `tools/copy_cn_name.py` 复制）。
 - 依赖：`D:\soft\android-14`（build-tools 34）、`D:\soft\platform34b\android-34\android.jar`、Zulu 21（可用 `SDK_BT` / `ANDROID_JAR` / `JAVA_HOME` / `D8_JAR` 覆盖）。
 - **javac 21 与旧 D8 的坑**：JDK 21 会给匿名类/桥接方法的合成参数写 `<no name> mandated` 的 `MethodParameters`，build-tools 34 自带 D8（R8 8.2.2-dev）解析时 NPE；`strip_method_parameters.py` 在 d8 前剥掉该属性（不影响运行）。替代方案：JDK 17 编译，或换 R8 8.5+ 的 d8.jar（`D8_JAR=...`）。
-- **版本规则**：大功能 / 重要修复 versionName +0.1（0.4…0.9→0.10、0.10→0.11）；小功能增强、小修补不 +0.1（如 0.8→0.83、0.85→0.9 为清理+整理、0.10→0.10.2）；每次发版 versionCode +1。当前 **0.11.5 / versionCode 21**。改版本要同步 `tools/build_apk.sh`、`AndroidManifest.xml`、`app/build.gradle` 和关于页文案（含构建日期到分钟）。
+- **版本规则**：大功能 / 重要修复 versionName +0.1（0.4…0.9→0.10、0.10→0.11）；小功能增强、小修补不 +0.1（如 0.8→0.83、0.85→0.9 为清理+整理、0.10→0.10.2）；每次发版 versionCode +1。当前 **0.11.6 / versionCode 22**。改版本要同步 `tools/build_apk.sh`、`AndroidManifest.xml`、`app/build.gradle` 和关于页文案（含构建日期到分钟）。
 
 ## 9. 后续计划
 
