@@ -77,21 +77,13 @@
                 android:textColor="?attr/appTextSecondary"
                 android:textSize="12sp" />
 
-            <TextView
+            <Button
                 android:id="@+id/btn_same_stop"
+                style="?android:attr/buttonStyleSmall"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="8dp"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:paddingLeft="12dp"
-                android:paddingRight="12dp"
-                android:paddingTop="3dp"
-                android:paddingBottom="3dp"
-                android:singleLine="true"
                 android:text="@string/same_stop"
-                android:textColor="?attr/appBlue"
-                android:textSize="14sp"
                 android:visibility="gone" />
         </LinearLayout>
 
