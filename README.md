@@ -5,11 +5,13 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 
 - 应用名：车辆信息　包名：`dev.nx.businfo`
 - minSdk 19 / targetSdk 26 / compileSdk 34
-- 当前版本：**0.11**（versionCode 16）
+- 当前版本：**0.11.1**（versionCode 17）
 - **版本规则**：大功能 / 重要修复版本号 +0.1（0.4…0.9、0.10、0.11）；小功能增强、小修补不 +0.1（如 0.8 → 0.83、0.10 → 0.10.2）；每次发版 versionCode 仍 +1
 
 ## 版本记录
 
+- **0.11.1**（小修补：在途车辆位置与到站车辆对齐）
+  1. 行底在途条从“站名下方左对齐”改为**右侧同一列右对齐**（`layout_gravity=right`、`maxWidth 205dp`、`gravity=right|center_vertical`），和站名右侧的到站车辆上下对齐，扫一眼就能看清每站的车。
 - **0.11**（线路详情站点行改版：圆点靠上 + 在途车显示）
   1. 站点行不再把圆点画在行中心：圆点固定在距行顶 14dp，站名与圆点对齐，圆点以下到行底整段作为“本站→下一站”的路段区；行高仍由内容撑开（`minHeight 56dp`，不硬性固定），末站保留 56dp、下方空白。
   2. 到站车（`state=1`）仍挂在站名右侧；“在途车”（`state!=1`，正开往下一站）放在它开往的站的前一行行底的在途条里，样式和到站车一致（`ic_bus` + 车次号，最多 3 个 +N），点开弹“在途车辆 · 开往 X”弹框（点车次号弹菜单）。顺带修正数据语义：`bus.order` 是车正开往/即将到达的站序（带 `targetOrder` 请求实测 `order=2,state=0` 的车到 2 站有倒计时），`distanceToSc` 是距该站剩余距离。
@@ -90,7 +92,7 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 
 ```bash
 bash tools/build_apk.sh
-# 产物：dist/车辆信息-0.11.apk（同内容英文名 dist/businfo-0.11.apk）
+# 产物：dist/车辆信息-0.11.1.apk（同内容英文名 dist/businfo-0.11.1.apk）
 ```
 
 依赖（可用环境变量 `SDK_BT` / `ANDROID_JAR` / `JAVA_HOME` 覆盖）：
@@ -129,7 +131,7 @@ app/src/main/
 └─ res/       layout / values(attrs/styles/colors/strings) / drawable-*dpi(ic_bus) / mipmap-*dpi
 tools/        build_apk.sh  strip_method_parameters.py  copy_cn_name.py  make_icons.py  make_bus_icon.py  gen_buspedia_regions.py  debug.keystore
 docs/         DESIGN.md  FINDINGS.md
-dist/         车辆信息-0.11.apk（同内容英文名 businfo-0.11.apk）、regions.json（提交到 GitHub 的 update/regions.json）
+dist/         车辆信息-0.11.1.apk（同内容英文名 businfo-0.11.1.apk）、regions.json（提交到 GitHub 的 update/regions.json）
 ```
 
 ## 数据源要点
