@@ -1,6 +1,6 @@
 # 车辆信息 · 设计与实现说明（Android 4.4 Holo）
 
-> 状态：**0.11.1**（2026-12-25）。构建方法、版本记录见根目录 `README.md`；接口调研与踩坑记录见 `docs/FINDINGS.md`。
+> 状态：**0.11.2**（2026-12-25）。构建方法、版本记录见根目录 `README.md`；接口调研与踩坑记录见 `docs/FINDINGS.md`。
 > 本文只描述**当前实现**与关键决策，不再保留早期思路稿。
 
 ## 1. 定位与约束
@@ -63,7 +63,7 @@
 
 - 入口参数：`lineId`、`name`、`startSn`、`endSn`，可选 `sn / nsn / targetOrder`（从站点详情进入时带上，默认把该站设为"我的车站"并滚动到它）。
 - ActionBar：返回、线路名；菜单 **星标（关注/取消关注）**、**时钟（发车时间预测）**、**刷新**。
-- 头部：起讫站 `起点 → 终点`（18sp 加粗，一级标题）+ 换向按钮；下方首末班/票价（12sp 次要色，紧贴标题）。
+- 头部：起讫站 `起点 → 终点`（18sp 加粗，一级标题）+ 换向按钮；下方首末班/票价（12sp 次要色，紧贴标题）。0.11.2 起头部间距收紧：`paddingTop 4dp / paddingBottom 8dp`，起讫站行上下各 `2dp`（行高 ≈ 换向按钮高 + 4dp），首末班行无上边距，分隔线上间距 `6dp`。
 - **我的车站**：下方站点列表任意非"不停靠"行可点，点中设为我的车站（整行高亮），标题行显示 `我的车站：站名`，右侧"同站线路"按钮（打开该站的 `StopActivity`）。未选择时整块不显示。
   - 选站后带 `stationName / nextStationName / targetOrder` 重新请求线路详情；请求发出后用户又点了别的站（`order != myOrder`）则丢弃旧结果并重发。
   - **最近三辆车**：带上下文请求返回的 `buses[]` 中，将到该站的车 `travels[0].travelTime` 即到站秒数，已过站的车 `travels` 为空排除；按车辆 `order` 从大到小取前 3，每行 `<车次号> <时间>-<距离>,<几站>`（如 `42277 18分钟-3.8公里,8站`；到站中的车显示 `已到站/即将到站-0米,本站`；无编号省略车次号；车次号蓝色加粗、无前置图标）。距离 = 车辆 `distanceToSc` + 按站点数组顺序累加到我的车站的各站 `distanceToSp`。无车显示"附近暂无车辆"。
@@ -192,7 +192,7 @@ app/src/main/assets/regions.json   内置巴士派迪地区表（tools/gen_buspe
 - 本机没有 Gradle：`bash tools/build_apk.sh` 依次做 aapt2 compile/link → `javac --release 8` → `tools/strip_method_parameters.py` → d8 → 塞入 classes.dex → zipalign → apksigner（v1+v2+v3，`tools/debug.keystore`），产物 `dist/车辆信息-<版本>.apk`（英文名 `businfo-<版本>.apk`，由 `tools/copy_cn_name.py` 复制）。
 - 依赖：`D:\soft\android-14`（build-tools 34）、`D:\soft\platform34b\android-34\android.jar`、Zulu 21（可用 `SDK_BT` / `ANDROID_JAR` / `JAVA_HOME` / `D8_JAR` 覆盖）。
 - **javac 21 与旧 D8 的坑**：JDK 21 会给匿名类/桥接方法的合成参数写 `<no name> mandated` 的 `MethodParameters`，build-tools 34 自带 D8（R8 8.2.2-dev）解析时 NPE；`strip_method_parameters.py` 在 d8 前剥掉该属性（不影响运行）。替代方案：JDK 17 编译，或换 R8 8.5+ 的 d8.jar（`D8_JAR=...`）。
-- **版本规则**：大功能 / 重要修复 versionName +0.1（0.4…0.9→0.10、0.10→0.11）；小功能增强、小修补不 +0.1（如 0.8→0.83、0.85→0.9 为清理+整理、0.10→0.10.2）；每次发版 versionCode +1。当前 **0.11.1 / versionCode 17**。改版本要同步 `tools/build_apk.sh`、`AndroidManifest.xml`、`app/build.gradle` 和关于页文案（含构建日期到分钟）。
+- **版本规则**：大功能 / 重要修复 versionName +0.1（0.4…0.9→0.10、0.10→0.11）；小功能增强、小修补不 +0.1（如 0.8→0.83、0.85→0.9 为清理+整理、0.10→0.10.2）；每次发版 versionCode +1。当前 **0.11.2 / versionCode 18**。改版本要同步 `tools/build_apk.sh`、`AndroidManifest.xml`、`app/build.gradle` 和关于页文案（含构建日期到分钟）。
 
 ## 9. 后续计划
 
