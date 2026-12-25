@@ -153,11 +153,19 @@ public final class ArrivalFormatter {
         return rest;
     }
 
-    /** 最近三辆车文案里车次号之后的部分："<需要的时间>-<距离>,<几站>"（车次号单独显示、可点）。 */
+    /**
+     * 最近三辆车文案里车次号之后的部分：
+     * - 已在本站（state==1，stopsAway<=0）只显示"已到站"，不再带"-0米,本站"；
+     * - 即将到站（state==0，stopsAway<=0）仍按 "<时间>-<距离>,本站" 显示（如"即将到站-436米,本站"）；
+     * - 还在路上的车："<需要的时间>-<距离>,<几站>"。
+     */
     public static String topBusRest(TopBus b) {
+        if (b.stopsAway <= 0 && b.state == 1) {
+            return "已到站";
+        }
         String time;
         if (b.stopsAway <= 0) {
-            time = b.state == 1 ? "已到站" : "即将到站";
+            time = "即将到站";
         } else if (b.etaSec > 0) {
             time = Math.max(1, Math.round(b.etaSec / 60f)) + "分钟";
         } else {

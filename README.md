@@ -5,11 +5,13 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 
 - 应用名：车辆信息　包名：`dev.nx.businfo`
 - minSdk 19 / targetSdk 26 / compileSdk 34
-- 当前版本：**0.11.4**（versionCode 20）
+- 当前版本：**0.11.5**（versionCode 21）
 - **版本规则**：大功能 / 重要修复版本号 +0.1（0.4…0.9、0.10、0.11）；小功能增强、小修补不 +0.1（如 0.8 → 0.83、0.10 → 0.10.2）；每次发版 versionCode 仍 +1
 
 ## 版本记录
 
+- **0.11.5**（小修补：“已到站”文案精简）
+  1. 线路详情顶部“我的车站”最近三辆：已在本站的车（`state=1`、`stopsAway<=0`）只显示“已到站”，不再带“-0米,本站”；“即将到站”（`state=0`）仍按原格式显示（`即将到站-<距离>,本站`），路上车辆格式不变（`ArrivalFormatter.topBusRest`）。
 - **0.11.4**（小修补：“同站线路”换回原 Holo 小按钮）
   1. 按用户要求把“同站线路”从 TextView 描边按钮换回 `Button` + `?android:attr/buttonStyleSmall`（0.11.3 的自绘 chip 背景代码删除）；换向按钮居中与头部间距保持 0.11.2/0.11.3 的样子。实测（0.10 截图 912×2128，density≈2.2）该按钮高约 **40dp**，所以“我的车站”行高从 0.11.3 的约 23dp 回到约 40dp（+17dp），选站时头部跳动也从约 7dp 回到约 17dp。
 - **0.11.3**（小修补：换向按钮居中、同站线路改矮按钮）
@@ -99,7 +101,7 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 
 ```bash
 bash tools/build_apk.sh
-# 产物：dist/车辆信息-0.11.4.apk（同内容英文名 dist/businfo-0.11.4.apk）
+# 产物：dist/车辆信息-0.11.5.apk（同内容英文名 dist/businfo-0.11.5.apk）
 ```
 
 依赖（可用环境变量 `SDK_BT` / `ANDROID_JAR` / `JAVA_HOME` 覆盖）：
@@ -138,7 +140,7 @@ app/src/main/
 └─ res/       layout / values(attrs/styles/colors/strings) / drawable-*dpi(ic_bus) / mipmap-*dpi
 tools/        build_apk.sh  strip_method_parameters.py  copy_cn_name.py  make_icons.py  make_bus_icon.py  gen_buspedia_regions.py  debug.keystore
 docs/         DESIGN.md  FINDINGS.md
-dist/         车辆信息-0.11.4.apk（同内容英文名 businfo-0.11.4.apk）、regions.json（提交到 GitHub 的 update/regions.json）
+dist/         车辆信息-0.11.5.apk（同内容英文名 businfo-0.11.5.apk）、regions.json（提交到 GitHub 的 update/regions.json）
 ```
 
 ## 数据源要点
