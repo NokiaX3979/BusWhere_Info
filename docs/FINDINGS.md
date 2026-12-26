@@ -6,6 +6,7 @@
 
 - 现象：`bus/stop!encryptedNearlines.action` 返回 6 个附近站点，只有前 2 个站点的 `lines[]` 有数据，后 4 个 `lines` 为空、`allLineSize=0`（网页版也是这样）；点进站点详情（`bus/stop!encryptedStnDetail.action`）却能看到完整线路。试过给附近接口加 `needAllLines / allLines / lineLimit / lineSize / moreLines / showAllLine / reqSrc / count` 等参数，均无效。
 - 处理：`ChelaileApi.getNearby` 里对 `lineNames` 为空的站点逐个调 `getStopDetail` 提取线路名（按名字去重）补回，并按 `cityId|sId` 在内存里缓存（>300 条清空），避免每 15s 轮询都重复请求 4 次；单个站点补全失败不影响整个列表。实测荆州/成都后 4 个站都能补齐（如“大庆路菜场 → 航天科工3-2号线”“南门大桥 → 340/343/35/82/93/…”）。
+- 坐标（2026-12-26 补，0.11.8 修复）：附近接口的 `gpstype` 只有 `wgs` 才会让服务端做 WGS→GCJ 转换；传 `1`/`0`/`2` 时服务端把坐标直接当 GCJ 与站点 `lat/lng`（GCJ）比较。实测用金源世纪城公交场站的 WGS 坐标：`gpstype=wgs` → 该站 0m；`gpstype=1` → 1km 多外的别的站；改用该站 GCJ 坐标 + `gpstype=1` → 0m。所以设备定位（WGS84）调附近接口必须带 `gpstype=wgs`。
 
 ## 2. 巴士派迪（buspedia.top）搜索页接入调研（2026-12-25，已在 0.10 实现）
 

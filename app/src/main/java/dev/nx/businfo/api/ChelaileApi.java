@@ -440,7 +440,9 @@ public final class ChelaileApi {
         p.put("lng", String.valueOf(lng));
         p.put("geo_lat", String.valueOf(lat));
         p.put("geo_lng", String.valueOf(lng));
-        p.put("gpstype", "1");
+        // 设备定位是 WGS84：必须传 gpstype=wgs 让服务端做 WGS→GCJ 转换；
+        // 传 1/0/2 会被当成 GCJ 直接和站点的 GCJ 坐标比较，距离和排序偏 500m~1km（实测：站点自身 WGS 坐标 + wgs → 0m，+ 1 → 偏 1km 多）
+        p.put("gpstype", "wgs");
         JSONObject d = decryptData(request("bus/stop!encryptedNearlines.action", p));
 
         List<NearbyStop> out = new ArrayList<NearbyStop>();

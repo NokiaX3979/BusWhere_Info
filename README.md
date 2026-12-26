@@ -5,11 +5,13 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 
 - 应用名：车辆信息　包名：`dev.nx.businfo`
 - minSdk 19 / targetSdk 26 / compileSdk 34
-- 当前版本：**0.11.7**（versionCode 23）
+- 当前版本：**0.11.8**（versionCode 24）
 - **版本规则**：大功能 / 重要修复版本号 +0.1（0.4…0.9、0.10、0.11）；小功能增强、小修补不 +0.1（如 0.8 → 0.83、0.10 → 0.10.2）；每次发版 versionCode 仍 +1
 
 ## 版本记录
 
+- **0.11.8**（修复附近线路坐标偏差）
+  1. `ChelaileApi.getNearby` 调 `bus/stop!encryptedNearlines.action` 时 `gpstype` 从 `1` 改为 `wgs`：设备 `Locator` 拿到的是 WGS84 坐标，接口传 1/0/2 会被当成 GCJ 直接和站点的 GCJ 坐标比较，导致“附近线路”的距离和排序偏 500m~1km。实测（站点自身 WGS 坐标）：`gpstype=wgs` 返回该站 0m，`gpstype=1` 返回 1km 多外的别的站；传 GCJ 坐标 + `gpstype=1` 也返回 0m。
 - **0.11.7**（切换城市：历史城市、字母分组、行高调窄）
   1. 城市行高调窄：`item_city.xml` 上下 padding 13dp→9dp（行高约 47dp→39dp）。
   2. 热门城市上方新增“历史城市”：保留最近使用的 5 条城市记录（`Prefs` 新增 `city_history`，点选城市时写入：最新在前、按 id 去重、上限 5；老版本没有记录时用 `last_city` 兜底）。
@@ -108,7 +110,7 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 
 ```bash
 bash tools/build_apk.sh
-# 产物：dist/车辆信息-0.11.7.apk（同内容英文名 dist/businfo-0.11.7.apk）
+# 产物：dist/车辆信息-0.11.8.apk（同内容英文名 dist/businfo-0.11.8.apk）
 ```
 
 依赖（可用环境变量 `SDK_BT` / `ANDROID_JAR` / `JAVA_HOME` 覆盖）：
@@ -147,7 +149,7 @@ app/src/main/
 └─ res/       layout / values(attrs/styles/colors/strings) / drawable-*dpi(ic_bus) / mipmap-*dpi
 tools/        build_apk.sh  strip_method_parameters.py  copy_cn_name.py  make_icons.py  make_bus_icon.py  gen_buspedia_regions.py  debug.keystore
 docs/         DESIGN.md  FINDINGS.md
-dist/         车辆信息-0.11.7.apk（同内容英文名 businfo-0.11.7.apk）、regions.json（提交到 GitHub 的 update/regions.json）
+dist/         车辆信息-0.11.8.apk（同内容英文名 businfo-0.11.8.apk）、regions.json（提交到 GitHub 的 update/regions.json）
 ```
 
 ## 数据源要点

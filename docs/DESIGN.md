@@ -1,6 +1,6 @@
 # 车辆信息 · 设计与实现说明（Android 4.4 Holo）
 
-> 状态：**0.11.7**（2026-12-26）。构建方法、版本记录见根目录 `README.md`；接口调研与踩坑记录见 `docs/FINDINGS.md`。
+> 状态：**0.11.8**（2026-12-26）。构建方法、版本记录见根目录 `README.md`；接口调研与踩坑记录见 `docs/FINDINGS.md`。
 > 本文只描述**当前实现**与关键决策，不再保留早期思路稿。
 
 ## 1. 定位与约束
@@ -145,7 +145,7 @@
 | 线路详情 | `bus/line!encryptedLineDetail.action` | `lineId`，可选 `stationName,nextStationName,targetOrder`，`vc=1000000,hpGnv=1` + cryptoSign | `{line, stations[], buses[], roads[], otherlines[], targetOrder, depTable, state…}` |
 | 发车时刻表 | `bus/line!depTimeTable.action` | `lineId` + cryptoSign | `{timetable:[{fTime,eTime,type,times[]}], currX, currY, tip}` |
 | 站点详情 | `bus/stop!encryptedStnDetail.action` | `stationId, destSId=-1` + cryptoSign | `{sn, sId, lines:[{line, targetStation, nextStation, stnStates[]}]}` |
-| 附近站点 | `bus/stop!encryptedNearlines.action` | `cityState=2` + cryptoSign、`lat/lng/geo_lat/geo_lng/gpstype=1` | `{nearLines:[{sId,sn,distance,lines[]}]}`（只前两个站有 lines） |
+| 附近站点 | `bus/stop!encryptedNearlines.action` | `cityState=2` + cryptoSign、`lat/lng/geo_lat/geo_lng/gpstype=wgs`（设备定位是 WGS84，必须让服务端做 WGS→GCJ 转换；传 1/0/2 会被当 GCJ 直接比较，距离/排序偏 500m~1km） | `{nearLines:[{sId,sn,distance,lines[]}]}`（只前两个站有 lines） |
 
 未接入：`transfer/transit!integrate.action`（路线规划，已决定不做）、`bus/query!searchMore.action`（地点搜索）、`bus/line!encryptedTsfRealInfos.action`（换乘实时到站）。
 
@@ -195,7 +195,7 @@ app/src/main/assets/regions.json   内置巴士派迪地区表（tools/gen_buspe
 - 本机没有 Gradle：`bash tools/build_apk.sh` 依次做 aapt2 compile/link → `javac --release 8` → `tools/strip_method_parameters.py` → d8 → 塞入 classes.dex → zipalign → apksigner（v1+v2+v3，`tools/debug.keystore`），产物 `dist/车辆信息-<版本>.apk`（英文名 `businfo-<版本>.apk`，由 `tools/copy_cn_name.py` 复制）。
 - 依赖：`D:\soft\android-14`（build-tools 34）、`D:\soft\platform34b\android-34\android.jar`、Zulu 21（可用 `SDK_BT` / `ANDROID_JAR` / `JAVA_HOME` / `D8_JAR` 覆盖）。
 - **javac 21 与旧 D8 的坑**：JDK 21 会给匿名类/桥接方法的合成参数写 `<no name> mandated` 的 `MethodParameters`，build-tools 34 自带 D8（R8 8.2.2-dev）解析时 NPE；`strip_method_parameters.py` 在 d8 前剥掉该属性（不影响运行）。替代方案：JDK 17 编译，或换 R8 8.5+ 的 d8.jar（`D8_JAR=...`）。
-- **版本规则**：大功能 / 重要修复 versionName +0.1（0.4…0.9→0.10、0.10→0.11）；小功能增强、小修补不 +0.1（如 0.8→0.83、0.85→0.9 为清理+整理、0.10→0.10.2）；每次发版 versionCode +1。当前 **0.11.7 / versionCode 23**。改版本要同步 `tools/build_apk.sh`、`AndroidManifest.xml`、`app/build.gradle` 和关于页文案（含构建日期到分钟）。
+- **版本规则**：大功能 / 重要修复 versionName +0.1（0.4…0.9→0.10、0.10→0.11）；小功能增强、小修补不 +0.1（如 0.8→0.83、0.85→0.9 为清理+整理、0.10→0.10.2）；每次发版 versionCode +1。当前 **0.11.8 / versionCode 24**。改版本要同步 `tools/build_apk.sh`、`AndroidManifest.xml`、`app/build.gradle` 和关于页文案（含构建日期到分钟）。
 
 ## 9. 后续计划
 
