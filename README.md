@@ -13,6 +13,7 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 - **0.12.1**（修复首页快速甩动切页时上方标签慢一拍）
   1. 原因：`SwipePager` 的 `notifyScrolled` 只在 `onTouchEvent` 的 DOWN 里置 true；正常滑动是 `onInterceptTouchEvent` 拦截接管的手势（DOWN 走了子 View），UP 后开始惯性滚动时 `notifyScrolled` 还是 false，`computeScroll` 不回调 `onPageScrolled`，标签要等动画结束的 `finishScroll → onPageSelected` 才切换（慢慢拖时拖动阶段直接调 `dispatchScrolled`，过半就切，所以只有快速甩动觉得慢）。
   2. 修复：拦截 DOWN 和松手开始滚动时都置 `notifyScrolled = true`，甩动动画过半同样回调 `onPageScrolled`，标签和拖动一样在过半时切换；点 Tab 的平滑滚动仍不触发中间标签。
+  3. 设置页“使用位置”说明文字改为“开启后可定位城市，查看附近站点等功能”（版本仍为 0.12.1，未另升版本号）。
 - **0.12**（线路详情：自动定位最近的车站）
   1. 进入线路详情且本次没带“我的车站”（从搜索/收藏/最近进入）、设置里“使用位置”开着且有权限时，进入页面异步定位一次（单次定位 15s 超时），用设备 WGS84 坐标和站点 `wgsLat/wgsLng` 算球面距离，取本线路最近的非不停靠站：≤ 2km 自动设为“我的车站”（带上下文重新请求并滚动到该站）；> 2km 不选，定位失败/超时静默忽略，定位期间不显示“正在定位…”。
   2. 从站点详情进入（带目标站）不覆盖；用户手动点过站点后定位结果作废；换向不重新定位（未返回的定位也作废）；主题切换重建不重复定位。

@@ -40,7 +40,7 @@
 
     <string name="settings_title">设置</string>
     <string name="settings_location">使用位置</string>
-    <string name="settings_location_desc">开启后可定位当前城市、查看附近站点</string>
+    <string name="settings_location_desc">开启后可定位城市，查看附近站点等功能</string>
     <string name="settings_auto_refresh">自动刷新车辆信息</string>
     <string name="settings_auto_refresh_desc">关闭后只能点刷新按钮手动更新车辆信息</string>
     <string name="settings_second_value">每 %1$d 秒</string>
