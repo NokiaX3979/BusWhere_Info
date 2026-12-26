@@ -11,7 +11,7 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 ## 版本记录
 
 - **0.11.8**（修复附近线路坐标偏差）
-  1. `ChelaileApi.getNearby` 调 `bus/stop!encryptedNearlines.action` 时 `gpstype` 从 `1` 改为 `wgs`：设备 `Locator` 拿到的是 WGS84 坐标，接口传 1/0/2 会被当成 GCJ 直接和站点的 GCJ 坐标比较，导致“附近线路”的距离和排序偏 500m~1km。实测（站点自身 WGS 坐标）：`gpstype=wgs` 返回该站 0m，`gpstype=1` 返回 1km 多外的别的站；传 GCJ 坐标 + `gpstype=1` 也返回 0m。
+  1. `ChelaileApi.getNearby` 调 `bus/stop!encryptedNearlines.action` 时 `gpstype` 从 `1` 改为 `wgs`：设备 `Locator` 拿到的是 WGS84 坐标，而接口 `gpstype=1/0/2` 表示传入的是 BD09（百度坐标，线路详情站点的 `lat/lng` 就是 BD09），`wgs` 才会做 WGS84 换算，所以之前“附近线路”的距离和排序偏约 1.2km。实测（金源世纪城公交场站的 WGS 坐标）：`gpstype=wgs` 返回该站 0m，`gpstype=1` 返回 1km 多外的别的站；站点 BD09 坐标 + `1` 返回 0m；GCJ 坐标 + `gcj` 返回 0m。
 - **0.11.7**（切换城市：历史城市、字母分组、行高调窄）
   1. 城市行高调窄：`item_city.xml` 上下 padding 13dp→9dp（行高约 47dp→39dp）。
   2. 热门城市上方新增“历史城市”：保留最近使用的 5 条城市记录（`Prefs` 新增 `city_history`，点选城市时写入：最新在前、按 id 去重、上限 5；老版本没有记录时用 `last_city` 兜底）。

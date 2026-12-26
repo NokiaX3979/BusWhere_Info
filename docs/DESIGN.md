@@ -145,7 +145,7 @@
 | 线路详情 | `bus/line!encryptedLineDetail.action` | `lineId`，可选 `stationName,nextStationName,targetOrder`，`vc=1000000,hpGnv=1` + cryptoSign | `{line, stations[], buses[], roads[], otherlines[], targetOrder, depTable, state…}` |
 | 发车时刻表 | `bus/line!depTimeTable.action` | `lineId` + cryptoSign | `{timetable:[{fTime,eTime,type,times[]}], currX, currY, tip}` |
 | 站点详情 | `bus/stop!encryptedStnDetail.action` | `stationId, destSId=-1` + cryptoSign | `{sn, sId, lines:[{line, targetStation, nextStation, stnStates[]}]}` |
-| 附近站点 | `bus/stop!encryptedNearlines.action` | `cityState=2` + cryptoSign、`lat/lng/geo_lat/geo_lng/gpstype=wgs`（设备定位是 WGS84，必须让服务端做 WGS→GCJ 转换；传 1/0/2 会被当 GCJ 直接比较，距离/排序偏 500m~1km） | `{nearLines:[{sId,sn,distance,lines[]}]}`（只前两个站有 lines） |
+| 附近站点 | `bus/stop!encryptedNearlines.action` | `cityState=2` + cryptoSign、`lat/lng/geo_lat/geo_lng/gpstype=wgs`（设备定位是 WGS84，必须传 `wgs`；接口 `gpstype` 语义：`wgs`=WGS84、`gcj`=GCJ-02、`1`/`0`/`2`=BD09 百度坐标，站点 `lat/lng` 就是 BD09；传错距离偏 500m~1.2km） | `{nearLines:[{sId,sn,distance,lines[]}]}`（只前两个站有 lines） |
 
 未接入：`transfer/transit!integrate.action`（路线规划，已决定不做）、`bus/query!searchMore.action`（地点搜索）、`bus/line!encryptedTsfRealInfos.action`（换乘实时到站）。
 
