@@ -96,7 +96,7 @@ public class MainActivity extends BaseActivity implements ActionBar.TabListener 
 
             @Override
             public void onPageScrolled(int nearestPage) {
-                // 拖动过半就切换 ActionBar 标签（页面停稳后再通知页面刷新）
+                // 拖动/松手后的惯性滚动过半就切换 ActionBar 标签（页面停稳后再通知页面刷新）
                 if (bar != null && bar.getSelectedNavigationIndex() != nearestPage) {
                     suppressTabCallback = true;
                     bar.setSelectedNavigationItem(nearestPage);
@@ -302,7 +302,7 @@ public class MainActivity extends BaseActivity implements ActionBar.TabListener 
     private void showAboutDialog() {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.menu_about)
-                .setMessage("车辆信息 v0.12 by NokiaX\n数据来源：车来了网页接口\n城市与实时数据以接口实际返回为准\n仅供个人学习使用\n构建日期：2026-12-26 23:44")
+                .setMessage("车辆信息 v0.12.1 by NokiaX\n数据来源：车来了网页接口\n城市与实时数据以接口实际返回为准\n仅供个人学习使用\n构建日期：2026-12-26 23:48")
                 .setPositiveButton(R.string.confirm, null)
                 .show();
     }

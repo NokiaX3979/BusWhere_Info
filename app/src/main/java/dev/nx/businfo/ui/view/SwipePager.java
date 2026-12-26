@@ -217,6 +217,8 @@ public class SwipePager extends ViewGroup {
         if (action == MotionEvent.ACTION_DOWN) {
             abortScroll();
             dragStartPage = currentPage;
+            // 这一次手势是用户滑动：拖动和松手后的惯性滚动途中都要回调 onPageScrolled（过半切换标签）
+            notifyScrolled = true;
             downX = ev.getX();
             downY = ev.getY();
             lastX = downX;
@@ -322,6 +324,9 @@ public class SwipePager extends ViewGroup {
                     }
                 }
                 target = Math.max(0, Math.min(getChildCount() - 1, target));
+                // 甩动后的惯性滚动也算用户滑动：滚动途中过半同样回调 onPageScrolled，
+                // 否则快速甩动时标签要等动画结束（finishScroll → onPageSelected）才切换，看起来慢一拍
+                notifyScrolled = true;
                 smoothScrollToPage(target);
             }
             recycleTracker();
