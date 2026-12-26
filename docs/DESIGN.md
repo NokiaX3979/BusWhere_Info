@@ -1,6 +1,6 @@
 # 车辆信息 · 设计与实现说明（Android 4.4 Holo）
 
-> 状态：**0.11.8**（2026-12-26）。构建方法、版本记录见根目录 `README.md`；接口调研与踩坑记录见 `docs/FINDINGS.md`。
+> 状态：**0.12**（2026-12-26）。构建方法、版本记录见根目录 `README.md`；接口调研与踩坑记录见 `docs/FINDINGS.md`。
 > 本文只描述**当前实现**与关键决策，不再保留早期思路稿。
 
 ## 1. 定位与约束
@@ -69,6 +69,7 @@
 - **我的车站**：下方站点列表任意非"不停靠"行可点，点中设为我的车站（整行高亮），标题行显示 `我的车站：站名`，右侧"同站线路"按钮（打开该站的 `StopActivity`）。未选择时整块不显示。
   - 选站后带 `stationName / nextStationName / targetOrder` 重新请求线路详情；请求发出后用户又点了别的站（`order != myOrder`）则丢弃旧结果并重发。
   - **最近三辆车**：带上下文请求返回的 `buses[]` 中，将到该站的车 `travels[0].travelTime` 即到站秒数，已过站的车 `travels` 为空排除；按车辆 `order` 从大到小取前 3，每行 `<车次号> <时间>-<距离>,<几站>`（如 `42277 18分钟-3.8公里,8站`；已在本站的车（`state=1`）只显示 `已到站`；即将到站的车（`state=0`）显示 `即将到站-<距离>,本站`；无编号省略车次号；车次号蓝色加粗、无前置图标）。距离 = 车辆 `distanceToSc` + 按站点数组顺序累加到我的车站的各站 `distanceToSp`。无车显示"附近暂无车辆"。
+- **自动定位最近车站（0.12）**：进入线路详情且本次**未带目标站**（从搜索/收藏/最近进入）时，若设置里“使用位置”开着且已有定位权限，进入时异步定位一次（`Locator.locate(ctx, 15000, cb)`，15s 超时），用设备 WGS84 坐标和站点 `wgsLat/wgsLng` 算球面距离（haversine），取最近的非不停靠站：≤ 2km 自动设为“我的车站”（`autoSelectStation`，带上下文重新请求并滚动到该站）；> 2km 或定位失败/超时静默不选（“我的车站”保持不显示，定位期间也不显示“正在定位…”）。从站点详情进入带目标站不覆盖；用户手动点过站点后定位结果作废；**换向不重新定位**（`swap()` 作废未返回的定位）；主题重建（`savedInstanceState != null`）不重复定位。
 - **车次号菜单**：顶部最近三辆的车次号是单独的蓝色加粗 TextView（可点），"该站车辆"弹框里每行（车次号）也可点；点击弹 `AlertDialog`，**标题 = 车次号**，三项：**巴士派迪搜索**（系统默认浏览器打开 `https://buspedia.top/search?name=<规范化车次号>&filter=v[&region=<映射id>]`）/ **复制车次号**（`ClipboardManager` + toast "已复制车次号"）/ **即将到站时提醒**（未来规划，先预留入口，点了 toast "即将到站提醒功能开发中，敬请期待"）。没有车次号的车不弹。
 - **站点列表（车在哪 + 在途）**：仍是 `ListView` + 每行 `item_station_line.xml`（不用 Canvas 自绘，0.11 改版）；行高仍由内容撑开（`minHeight 56dp`，不硬性固定）。每行左侧自绘背景 `StationIndicatorDrawable`（整行底色 + 竖线 + 圆点）；"我的车站"整行高亮，按下时 `state_pressed` 画 `appRowPressed`。
   - **圆点靠上**：圆点固定在距行顶 `dotY = 14dp`（行 `paddingTop 4dp` + 15sp 站名行高约 20dp，站名与圆点对齐）；圆点以下到行底是"本站→下一站"的路段区；末站不画下半段（保留 56dp，下方空白），首站不画行顶尾巴。
@@ -153,7 +154,7 @@
 
 - `line.state`：0 正常、-1 等待发车、-2 暂无车辆时间、-3 末班已过、-4 首班未到、-5 暂无车辆信息、-10 线路调整。
 - 车辆：`licence`（车次号，可空）、`order`（**车正开往/即将到达的站序**，与站点 `order` 对应；不停靠站 `order=999`）、`state`（1 到站，此时 `distanceToSc=0`；0 行驶中，车在 `order−1` 与 `order` 之间）、`travels[0].travelTime`（无站点上下文时到终点站；带上下文时到"我的车站"；已过站为空）、`distanceToSc`（距 `order` 站还剩多少米）。实测（2026-12-25，成都 1 路/荆州 10 路）：带 `targetOrder=2` 请求时 `order=2, state=0` 的车 `travels[0].travelTime` 就是到 2 站的秒数；`state=1` 的车 `order` 即所在站且 `distanceToSc=0`。
-- 站点：`sId, sn, order, distanceToSp, special, specialLabel, fakeDesc, stationTags[{name,color}]`；`roads[i]` 为第 i 段路况块数组 `{TPC, TVL}`。
+- 站点：`sId, sn, order, distanceToSp, special, specialLabel, fakeDesc, stationTags[{name,color}]`；`wgsLat/wgsLng` 是 WGS84 坐标（`lat/lng` 是 BD09 百度坐标，不要和设备 GPS 混用）；`roads[i]` 为第 i 段路况块数组 `{TPC, TVL}`。
 
 ### 5.4 巴士派迪（buspedia.top）车次号搜索
 
@@ -195,7 +196,7 @@ app/src/main/assets/regions.json   内置巴士派迪地区表（tools/gen_buspe
 - 本机没有 Gradle：`bash tools/build_apk.sh` 依次做 aapt2 compile/link → `javac --release 8` → `tools/strip_method_parameters.py` → d8 → 塞入 classes.dex → zipalign → apksigner（v1+v2+v3，`tools/debug.keystore`），产物 `dist/车辆信息-<版本>.apk`（英文名 `businfo-<版本>.apk`，由 `tools/copy_cn_name.py` 复制）。
 - 依赖：`D:\soft\android-14`（build-tools 34）、`D:\soft\platform34b\android-34\android.jar`、Zulu 21（可用 `SDK_BT` / `ANDROID_JAR` / `JAVA_HOME` / `D8_JAR` 覆盖）。
 - **javac 21 与旧 D8 的坑**：JDK 21 会给匿名类/桥接方法的合成参数写 `<no name> mandated` 的 `MethodParameters`，build-tools 34 自带 D8（R8 8.2.2-dev）解析时 NPE；`strip_method_parameters.py` 在 d8 前剥掉该属性（不影响运行）。替代方案：JDK 17 编译，或换 R8 8.5+ 的 d8.jar（`D8_JAR=...`）。
-- **版本规则**：大功能 / 重要修复 versionName +0.1（0.4…0.9→0.10、0.10→0.11）；小功能增强、小修补不 +0.1（如 0.8→0.83、0.85→0.9 为清理+整理、0.10→0.10.2）；每次发版 versionCode +1。当前 **0.11.8 / versionCode 24**。改版本要同步 `tools/build_apk.sh`、`AndroidManifest.xml`、`app/build.gradle` 和关于页文案（含构建日期到分钟）。
+- **版本规则**：大功能 / 重要修复 versionName +0.1（0.4…0.9→0.10、0.10→0.11）；小功能增强、小修补不 +0.1（如 0.8→0.83、0.85→0.9 为清理+整理、0.10→0.10.2）；每次发版 versionCode +1。当前 **0.12 / versionCode 25**。改版本要同步 `tools/build_apk.sh`、`AndroidManifest.xml`、`app/build.gradle` 和关于页文案（含构建日期到分钟）。
 
 ## 9. 后续计划
 

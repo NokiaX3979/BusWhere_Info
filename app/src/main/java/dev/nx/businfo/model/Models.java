@@ -44,6 +44,9 @@ public final class Models {
         public String tagColor = "";
         /** 特殊站点的说明文字（如"该站点车辆暂不停靠，恢复时间未定"） */
         public String fakeDesc = "";
+        /** 站点坐标 WGS84（接口的 wgsLat/wgsLng；lat/lng 是 BD09 百度坐标，不要混用）；缺失为 0 */
+        public double wgsLat;
+        public double wgsLng;
     }
 
     /** 路段路况：TVL 1 畅通 / 2 缓慢 / 3 拥堵 / 4 严重拥堵 / -99 特殊（不停靠）/ 0 无数据 */

@@ -29,6 +29,8 @@ import dev.nx.businfo.R;
 import dev.nx.businfo.api.ChelaileApi;
 import dev.nx.businfo.core.ArrivalFormatter;
 import dev.nx.businfo.core.BusPedia;
+import dev.nx.businfo.core.Locator;
+import dev.nx.businfo.core.Perm;
 import dev.nx.businfo.core.Poller;
 import dev.nx.businfo.core.ArrivalFormatter.TopBus;
 import dev.nx.businfo.core.Ui;
@@ -121,6 +123,17 @@ public class LineActivity extends BaseActivity {
     private boolean statusRetryable = false;
     private boolean myLoading = false;
     private boolean blockError = false;
+
+    /** 自动定位最近车站：超过这个直线距离（米）就不自动选，我的车站保持不显示。 */
+    private static final double AUTO_LOCATE_RADIUS_M = 2000;
+    /** 自动定位单次定位超时（毫秒）。 */
+    private static final long AUTO_LOCATE_TIMEOUT_MS = 15000;
+
+    /** 自动定位状态：作废（手动选站/换向）、已处理过结果、待应用的定位坐标。 */
+    private boolean autoLocateCancelled = false;
+    private boolean autoLocateConsumed = false;
+    private Double pendingLat;
+    private Double pendingLng;
 
     private int colorRowBg;
     private int colorRowHighlight;
@@ -318,6 +331,12 @@ public class LineActivity extends BaseActivity {
         list.setAdapter(adapter);
         updateHeader();
         updateMyStationBlock();
+
+        // 自动定位最近的车站：使用位置开着 + 有权限 + 本次进入没带目标站（从搜索/收藏/最近进入）；
+        // 只在进入页面时定位一次（15s 超时），换向不重新定位
+        if (savedInstanceState == null && myOrder <= 0 && Prefs.isUseLocation(this) && Perm.hasLocation(this)) {
+            startAutoLocate();
+        }
     }
 
     // ------------------------------------------------------------------ 生命周期
@@ -459,11 +478,14 @@ public class LineActivity extends BaseActivity {
         lineName = detail.name;
         startSn = detail.otherStartSn;
         endSn = detail.otherEndSn;
-        // 换向后站点序列不同，重新选择"我的车站"
+        // 换向后站点序列不同，重新选择"我的车站"；换向不重新自动定位，还没回来的定位结果也作废
         myOrder = -1;
         mySn = null;
         myNsn = null;
         mySid = null;
+        autoLocateCancelled = true;
+        pendingLat = null;
+        pendingLng = null;
         detail = null;
         scrolled = false;
         failCount = 0;
@@ -485,6 +507,7 @@ public class LineActivity extends BaseActivity {
         if (myOrder == s.order) {
             return;
         }
+        autoLocateConsumed = true;
         myOrder = s.order;
         mySn = s.sn;
         mySid = s.sId;
@@ -495,6 +518,94 @@ public class LineActivity extends BaseActivity {
         adapter.notifyDataSetChanged();
         updateMyStationBlock();
         load();
+    }
+
+    // ------------------------------------------------------------------ 自动定位最近的车站
+
+    /**
+     * 进入线路详情（未带目标站）时定位一次（15s 超时），把本线路离当前位置最近的非不停靠站自动设为"我的车站"；
+     * 最近站超过 2km 不选（我的车站保持不显示），定位失败/超时静默忽略。换向不重新定位。
+     */
+    private void startAutoLocate() {
+        Locator.locate(this, AUTO_LOCATE_TIMEOUT_MS, new Locator.Callback() {
+            @Override
+            public void onLocation(double lat, double lng) {
+                if (isFinishing() || autoLocateCancelled || autoLocateConsumed) {
+                    return;
+                }
+                pendingLat = lat;
+                pendingLng = lng;
+                applyAutoLocate();
+            }
+
+            @Override
+            public void onFail(String message) {
+                // 超时或定位不可用：不自动选站，也不提示
+            }
+        });
+    }
+
+    /** 定位结果和线路详情都就绪后，选最近站；用户已手动选站则放弃。 */
+    private void applyAutoLocate() {
+        if (autoLocateCancelled || autoLocateConsumed || pendingLat == null || pendingLng == null || detail == null) {
+            return;
+        }
+        if (myOrder > 0) {
+            autoLocateConsumed = true;
+            return;
+        }
+        double lat = pendingLat;
+        double lng = pendingLng;
+        int bestPos = -1;
+        double bestDist = Double.MAX_VALUE;
+        for (int i = 0; i < detail.stations.size(); i++) {
+            StopOnLine s = detail.stations.get(i);
+            if (s.special != 0 || s.order <= 0 || s.wgsLat == 0 || s.wgsLng == 0) {
+                continue;
+            }
+            double d = distanceMeters(lat, lng, s.wgsLat, s.wgsLng);
+            if (d < bestDist) {
+                bestDist = d;
+                bestPos = i;
+            }
+        }
+        autoLocateConsumed = true;
+        pendingLat = null;
+        pendingLng = null;
+        if (bestPos < 0 || bestDist > AUTO_LOCATE_RADIUS_M) {
+            return;
+        }
+        autoSelectStation(bestPos);
+    }
+
+    /** 自动选中最近站：和点站点行一样带上下文重新请求，但保留"首次加载后滚动到该站"。 */
+    private void autoSelectStation(int pos) {
+        StopOnLine s = detail.stations.get(pos);
+        if (myOrder == s.order) {
+            return;
+        }
+        myOrder = s.order;
+        mySn = s.sn;
+        mySid = s.sId;
+        myNsn = (pos + 1 < detail.stations.size()) ? detail.stations.get(pos + 1).sn : "";
+        scrolled = false;
+        blockError = false;
+        myLoading = true;
+        adapter.notifyDataSetChanged();
+        updateMyStationBlock();
+        load();
+    }
+
+    /** 两点球面距离（米），两点都是 WGS84（设备定位和站点的 wgsLat/wgsLng）。 */
+    private static double distanceMeters(double lat1, double lng1, double lat2, double lng2) {
+        double r = 6371000.0;
+        double p1 = Math.toRadians(lat1);
+        double p2 = Math.toRadians(lat2);
+        double dp = p2 - p1;
+        double dl = Math.toRadians(lng2 - lng1);
+        double a = Math.sin(dp / 2) * Math.sin(dp / 2)
+                + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+        return 2 * r * Math.asin(Math.min(1.0, Math.sqrt(a)));
     }
 
     // ------------------------------------------------------------------ 加载
@@ -597,6 +708,7 @@ public class LineActivity extends BaseActivity {
                 myNsn = (idx + 1 < d.stations.size()) ? d.stations.get(idx + 1).sn : "";
             }
         }
+        applyAutoLocate();
         buildTransit(d);
         adapter.notifyDataSetChanged();
         updateHeader();

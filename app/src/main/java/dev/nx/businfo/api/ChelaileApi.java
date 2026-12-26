@@ -218,6 +218,9 @@ public final class ChelaileApi {
                 s.special = o.optInt("special", 0);
                 s.specialLabel = str(o, "specialLabel");
                 s.fakeDesc = str(o, "fakeDesc");
+                // 站点自带两套坐标：lat/lng 是 BD09（百度），wgsLat/wgsLng 是 WGS84；和设备 GPS 算距离要用 wgs
+                s.wgsLat = o.optDouble("wgsLat", 0);
+                s.wgsLng = o.optDouble("wgsLng", 0);
                 JSONArray tags = o.optJSONArray("stationTags");
                 if (tags != null) {
                     StringBuilder tagText = new StringBuilder();

@@ -9,8 +9,8 @@ import android.os.Handler;
 import android.os.Looper;
 
 /**
- * 取一次经纬度：先看 5 分钟内的 lastKnownLocation，没有就 requestSingleUpdate（网络优先，其次 GPS），12 秒超时。
- * 回调都在主线程。
+ * 取一次经纬度：先看 5 分钟内的 lastKnownLocation，没有就 requestSingleUpdate（网络优先，其次 GPS）。
+ * 默认 12 秒超时，可传 timeoutMs 覆盖（如线路详情自动选站用 15 秒）。回调都在主线程。
  */
 public final class Locator {
 
@@ -24,6 +24,10 @@ public final class Locator {
     }
 
     public static void locate(final Context ctx, final Callback cb) {
+        locate(ctx, 12000L, cb);
+    }
+
+    public static void locate(final Context ctx, final long timeoutMs, final Callback cb) {
         final Handler main = new Handler(Looper.getMainLooper());
         final LocationManager lm = (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
         if (lm == null) {
@@ -107,6 +111,6 @@ public final class Locator {
                 }
                 cb.onFail("定位超时");
             }
-        }, 12000);
+        }, timeoutMs);
     }
 }

@@ -9,8 +9,8 @@ android {
         applicationId "dev.nx.businfo"
         minSdk 19
         targetSdk 26
-        versionCode 24
-        versionName "0.11.8"
+        versionCode 25
+        versionName "0.12"
     }
 
     compileOptions {

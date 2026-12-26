@@ -302,7 +302,7 @@ public class MainActivity extends BaseActivity implements ActionBar.TabListener 
     private void showAboutDialog() {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.menu_about)
-                .setMessage("车辆信息 v0.11.8 by NokiaX\n数据来源：车来了网页接口\n城市与实时数据以接口实际返回为准\n仅供个人学习使用\n构建日期：2026-12-26 23:24")
+                .setMessage("车辆信息 v0.12 by NokiaX\n数据来源：车来了网页接口\n城市与实时数据以接口实际返回为准\n仅供个人学习使用\n构建日期：2026-12-26 23:44")
                 .setPositiveButton(R.string.confirm, null)
                 .show();
     }
