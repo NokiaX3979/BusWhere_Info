@@ -50,6 +50,7 @@
     <string name="city_select_title">选择城市</string>
     <string name="city_switch_title">切换城市</string>
     <string name="city_filter_hint">搜索城市</string>
+    <string name="city_history">历史城市</string>
     <string name="city_hot">热门城市</string>
     <string name="city_all">全部城市</string>
     <string name="city_none">没有找到匹配的城市</string>

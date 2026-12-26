@@ -1,6 +1,6 @@
 # 车辆信息 · 设计与实现说明（Android 4.4 Holo）
 
-> 状态：**0.11.6**（2026-12-25）。构建方法、版本记录见根目录 `README.md`；接口调研与踩坑记录见 `docs/FINDINGS.md`。
+> 状态：**0.11.7**（2026-12-26）。构建方法、版本记录见根目录 `README.md`；接口调研与踩坑记录见 `docs/FINDINGS.md`。
 > 本文只描述**当前实现**与关键决策，不再保留早期思路稿。
 
 ## 1. 定位与约束
@@ -49,8 +49,9 @@
   - `isSupport=1` → "定位到：北京 [使用]"，**不自动切换**，点"使用"才写入；
   - `isSupport=0` → "定位到：西安（暂未接入）"，灰字不可点；
   - 失败 → "无法定位，请手动选择"。
-- 列表：热门城市 + 全部城市（`isSupport=1`，按拼音排序）；过滤按城市名/拼音匹配。右侧**字母索引条**只在"热门+全部"时显示，字母按可用高度均分，点/滑跳到该字母第一个城市并高亮；过滤时隐藏。
-- 点城市写入 `last_city`；首次模式选完启动 MainActivity 并结束，平时直接结束由 MainActivity `onResume` 重载。
+- 列表（0.11.7）：**历史城市**（最近使用的 5 条，最新在前；老版本没有记录时用 `last_city` 兜底）→ **热门城市** → **全部城市**（`isSupport=1`，按拼音排序）。全部城市内按拼音首字母分组，每个字母前加一条字母分组头（"A"、"B"…，样式同"热门城市/全部城市"的 `item_city_header`）；历史/热门里的城市若已不在当前城市列表则跳过。城市行高调窄：`item_city` 上下 padding 13dp→9dp（行高约 47dp→39dp）。过滤时只显示匹配城市（无分组头、无历史/热门）。
+- 右侧**字母索引条**：未过滤时显示（字母来自全部城市），按可用高度均分，点/滑跳到该字母分组头（`letterPos` 指向分组头）并高亮；过滤时隐藏。
+- 点城市写入 `last_city` 并把该城市记入 `city_history`（最近 5 条、去重、最新在前）；首次模式选完启动 MainActivity 并结束，平时直接结束由 MainActivity `onResume` 重载。
 
 ### 3.3 搜索 SearchActivity
 
@@ -115,6 +116,7 @@
 | 键 | 类型 | 默认 | 说明 |
 | --- | --- | --- | --- |
 | `last_city` | JSON 字符串 | 无 | `{id, name}`；读不到时启动直接进城市选择 |
+| `city_history` | JSON 数组 | `[]` | 最近使用的城市 `{id, name}`，最新在前、按 id 去重、上限 5（`Prefs.getCityHistory/addCityHistory`）；城市选择页"历史城市"用 |
 | `favorites` | JSON 数组 | `[]` | `{cityId, lineId, name, startSn, endSn}`；按 `lineId` 去重、最新在前、上限 50 |
 | `recent_items` | JSON 数组 | `[]` | `{kind, cityId, id, name, sub}`；`kind` 为 `line`/`station`，按 `kind+id` 去重、最新在前、上限 20 |
 | `search_history` | JSON 对象 | `{}` | 以 `cityId` 为键，值为点选过的条目数组 `{kind, id, name, startSn, endSn}`，按 `kind+id` 去重、上限 20；清除只清当前城市 |
@@ -193,7 +195,7 @@ app/src/main/assets/regions.json   内置巴士派迪地区表（tools/gen_buspe
 - 本机没有 Gradle：`bash tools/build_apk.sh` 依次做 aapt2 compile/link → `javac --release 8` → `tools/strip_method_parameters.py` → d8 → 塞入 classes.dex → zipalign → apksigner（v1+v2+v3，`tools/debug.keystore`），产物 `dist/车辆信息-<版本>.apk`（英文名 `businfo-<版本>.apk`，由 `tools/copy_cn_name.py` 复制）。
 - 依赖：`D:\soft\android-14`（build-tools 34）、`D:\soft\platform34b\android-34\android.jar`、Zulu 21（可用 `SDK_BT` / `ANDROID_JAR` / `JAVA_HOME` / `D8_JAR` 覆盖）。
 - **javac 21 与旧 D8 的坑**：JDK 21 会给匿名类/桥接方法的合成参数写 `<no name> mandated` 的 `MethodParameters`，build-tools 34 自带 D8（R8 8.2.2-dev）解析时 NPE；`strip_method_parameters.py` 在 d8 前剥掉该属性（不影响运行）。替代方案：JDK 17 编译，或换 R8 8.5+ 的 d8.jar（`D8_JAR=...`）。
-- **版本规则**：大功能 / 重要修复 versionName +0.1（0.4…0.9→0.10、0.10→0.11）；小功能增强、小修补不 +0.1（如 0.8→0.83、0.85→0.9 为清理+整理、0.10→0.10.2）；每次发版 versionCode +1。当前 **0.11.6 / versionCode 22**。改版本要同步 `tools/build_apk.sh`、`AndroidManifest.xml`、`app/build.gradle` 和关于页文案（含构建日期到分钟）。
+- **版本规则**：大功能 / 重要修复 versionName +0.1（0.4…0.9→0.10、0.10→0.11）；小功能增强、小修补不 +0.1（如 0.8→0.83、0.85→0.9 为清理+整理、0.10→0.10.2）；每次发版 versionCode +1。当前 **0.11.7 / versionCode 23**。改版本要同步 `tools/build_apk.sh`、`AndroidManifest.xml`、`app/build.gradle` 和关于页文案（含构建日期到分钟）。
 
 ## 9. 后续计划
 

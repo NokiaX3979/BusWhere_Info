@@ -16,13 +16,14 @@ import dev.nx.businfo.model.Models.SearchHistoryItem;
 
 /**
  * 所有本地记忆都在 SharedPreferences（businfo_prefs）：
- * last_city / favorites / recent_items / search_history[cityId] / use_location / auto_refresh / refresh_seconds
- * / theme / bp_regions（巴士派迪地区表，手动更新后整体覆盖内置表）
+ * last_city / city_history（最近使用的 5 个城市）/ favorites / recent_items / search_history[cityId]
+ * / use_location / auto_refresh / refresh_seconds / theme / bp_regions（巴士派迪地区表，手动更新后整体覆盖内置表）
  */
 public final class Prefs {
 
     private static final String NAME = "businfo_prefs";
     private static final String K_CITY = "last_city";
+    private static final String K_CITY_HISTORY = "city_history";
     private static final String K_FAV = "favorites";
     private static final String K_RECENT = "recent_items";
     private static final String K_HISTORY = "search_history";
@@ -36,6 +37,7 @@ public final class Prefs {
     public static final String KIND_LINE = "line";
     public static final String KIND_STATION = "station";
 
+    public static final int MAX_CITY_HISTORY = 5;
     public static final int MAX_FAVORITES = 50;
     public static final int MAX_RECENT = 20;
     public static final int MAX_HISTORY = 20;
@@ -71,6 +73,59 @@ public final class Prefs {
             o.put("id", id);
             o.put("name", name);
             sp(c).edit().putString(K_CITY, o.toString()).apply();
+        } catch (Exception ignore) {
+        }
+    }
+
+    /** 最近使用的城市（最新在前，最多 5 条）；老版本升级上来还没有记录时，至少把当前城市算一条。 */
+    public static List<City> getCityHistory(Context c) {
+        List<City> out = new ArrayList<City>();
+        JSONArray arr = readArray(c, K_CITY_HISTORY);
+        for (int i = 0; i < arr.length() && out.size() < MAX_CITY_HISTORY; i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) {
+                continue;
+            }
+            City city = new City();
+            city.id = o.optString("id", "");
+            city.name = o.optString("name", "");
+            if (!city.id.isEmpty()) {
+                out.add(city);
+            }
+        }
+        if (out.isEmpty()) {
+            City last = getCity(c);
+            if (last != null) {
+                out.add(last);
+            }
+        }
+        return out;
+    }
+
+    /** 记一条最近使用的城市：放到最前、按 id 去重、最多 5 条。 */
+    public static void addCityHistory(Context c, String id, String name) {
+        if (id == null || id.isEmpty()) {
+            return;
+        }
+        try {
+            JSONArray out = new JSONArray();
+            JSONObject first = new JSONObject();
+            first.put("id", id);
+            first.put("name", name == null ? "" : name);
+            out.put(first);
+            JSONArray old = readArray(c, K_CITY_HISTORY);
+            for (int i = 0; i < old.length() && out.length() < MAX_CITY_HISTORY; i++) {
+                JSONObject o = old.optJSONObject(i);
+                if (o == null) {
+                    continue;
+                }
+                String oid = o.optString("id", "");
+                if (oid.isEmpty() || oid.equals(id)) {
+                    continue;
+                }
+                out.put(o);
+            }
+            sp(c).edit().putString(K_CITY_HISTORY, out.toString()).apply();
         } catch (Exception ignore) {
         }
     }

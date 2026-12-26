@@ -341,6 +341,23 @@ public class CityActivity extends BaseActivity {
                 shown.add(getString(R.string.city_none));
             }
         } else if (q.length() == 0) {
+            // 历史城市（最近使用的 5 条，最新在前；只显示当前城市列表里还存在的）
+            List<City> history = new ArrayList<City>();
+            for (City h : Prefs.getCityHistory(this)) {
+                for (City c : all) {
+                    if (c.id.equals(h.id)) {
+                        history.add(c);
+                        break;
+                    }
+                }
+                if (history.size() >= Prefs.MAX_CITY_HISTORY) {
+                    break;
+                }
+            }
+            if (!history.isEmpty()) {
+                shown.add(getString(R.string.city_history));
+                shown.addAll(history);
+            }
             List<City> hot = new ArrayList<City>();
             for (City c : all) {
                 if (c.hot) {
@@ -352,14 +369,17 @@ public class CityActivity extends BaseActivity {
                 shown.addAll(hot);
             }
             shown.add(getString(R.string.city_all));
+            // 全部城市按拼音首字母分组：每个字母前加一条分组头（和"热门城市/全部城市"同样的样式），右侧索引跳到分组头
+            char lastLetter = 0;
             for (City c : all) {
-                int pos = shown.size();
-                shown.add(c);
                 char ch = letterOf(c.pinyin);
-                if (!letterPos.containsKey(ch)) {
-                    letterPos.put(ch, pos);
+                if (ch != lastLetter) {
+                    letterPos.put(ch, shown.size());
                     letters.add(ch);
+                    shown.add(String.valueOf(ch));
+                    lastLetter = ch;
                 }
+                shown.add(c);
             }
         } else {
             for (City c : all) {
@@ -385,7 +405,7 @@ public class CityActivity extends BaseActivity {
         return (ch >= 'A' && ch <= 'Z') ? ch : '#';
     }
 
-    /** 右侧字母索引：只在"全部城市"列表时显示，高度按可用空间均分。 */
+    /** 右侧字母索引：只在未过滤（历史/热门/全部）时显示，高度按可用空间均分；点击跳到对应字母分组头。 */
     private void bindLetterIndex() {
         letterIndex.removeAllViews();
         if (letters.isEmpty()) {
@@ -423,6 +443,7 @@ public class CityActivity extends BaseActivity {
             return;
         }
         Prefs.setCity(this, c.id, c.name);
+        Prefs.addCityHistory(this, c.id, c.name);
         if (firstRun) {
             startActivity(new Intent(this, MainActivity.class));
         }

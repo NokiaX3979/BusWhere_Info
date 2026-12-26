@@ -5,11 +5,15 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 
 - 应用名：车辆信息　包名：`dev.nx.businfo`
 - minSdk 19 / targetSdk 26 / compileSdk 34
-- 当前版本：**0.11.6**（versionCode 22）
+- 当前版本：**0.11.7**（versionCode 23）
 - **版本规则**：大功能 / 重要修复版本号 +0.1（0.4…0.9、0.10、0.11）；小功能增强、小修补不 +0.1（如 0.8 → 0.83、0.10 → 0.10.2）；每次发版 versionCode 仍 +1
 
 ## 版本记录
 
+- **0.11.7**（切换城市：历史城市、字母分组、行高调窄）
+  1. 城市行高调窄：`item_city.xml` 上下 padding 13dp→9dp（行高约 47dp→39dp）。
+  2. 热门城市上方新增“历史城市”：保留最近使用的 5 条城市记录（`Prefs` 新增 `city_history`，点选城市时写入：最新在前、按 id 去重、上限 5；老版本没有记录时用 `last_city` 兜底）。
+  3. 全部城市按拼音首字母分组：每个字母前加一条分组头（样式同“热门城市/全部城市”），右侧字母索引条点/滑跳到对应分组头；过滤时仍只显示匹配城市。
 - **0.11.6**（修复 Android 4.4 点刷新闪退）
   1. 4.4 真机点刷新报 `NoSuchMethodError: android.graphics.drawable.RotateDrawable.setDrawable`：`RotateDrawable.setDrawable()` 是 API 21+ 的方法，0.84 引入的转圈动画在 API 19 上不存在（不是 ROM 问题，是系统版本限制）。
   2. 新增自写的 `ui/view/RotatingDrawable`（只依赖 API 1 的 `Canvas.rotate`/`Drawable` 接口：绕中心按 level 旋转内层图标，转发 alpha/colorFilter/state/tint），`RefreshSpinner` 改用它；首页、线路详情、站点详情的刷新转圈在 4.4 与高版本上一致。
@@ -89,14 +93,14 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 - 收藏线路：线路详情 ActionBar 星标关注 / 取消；首页点击进入，长按取消关注；只存 id 和名称，不缓存线路数据
 - 最近使用：打开过的线路和站点（共用 20 条，按 `kind + id` 去重，只显示当前城市），长按删除
 - 附近线路：受"使用位置"开关控制（默认关）；开启后走权限分支（6.0+ 运行时申请，4.4 安装时授予）→ 定位 → 附近站点列表
-- 城市选择：使用位置开关 + 定位城市（`ncitylist` 带 `lat/lng/gpstype=wgs`，`isGpsCity=1 且 isSupport=1` 才可用，点"使用"才切换）+ 热门/全部城市 + 过滤 + 右侧 A-Z 字母索引
+- 城市选择：使用位置开关 + 定位城市（`ncitylist` 带 `lat/lng/gpstype=wgs`，`isGpsCity=1 且 isSupport=1` 才可用，点"使用"才切换）+ 历史城市（最近 5 条）/ 热门城市 / 全部城市（按拼音首字母分组头）+ 过滤 + 右侧 A-Z 字母索引（跳到分组头）
 - 搜索：线路 / 站点分组结果；输入框为空显示**当前城市**的搜索历史（只记点选过的线路/站点，点条目直接打开详情），每条右侧"✕"删单条，最下方居中"清除搜索记录"清空当前城市
 - 线路详情：换向；ActionBar 星标/时钟（发车时间预测）/刷新；顶部"我的车站"最近三辆车（`车次号 时间-距离,几站`，点车次号弹菜单）；站点列表圆点靠行顶与站名对齐、左侧竖线按路况着色（畅通/缓慢/拥堵/不停靠灰，行顶 14dp 尾巴按 56dp 估算 + 7dp 分块），站名下方显示"该站不停靠"/"临时停靠"标签（点"该站不停靠"的站提示 `fakeDesc`）；到站车辆（`state=1`）在站名右侧标公交车图标 + 车次号（最多 3 个 + `+N`，点开看全部），在途车辆（`state!=1`）在开往站的前一行行底在途条显示（同样只显示车次号，点开“在途车辆 · 开往 X”）；点站点行设为我的车站并重新请求；按 `line.state` 降级文案
 - 站点详情：经过线路 + 到站摘要；点线路进线路详情并定位到该站
 - 车次号菜单（线路详情）：点顶部最近三辆或“该站车辆”弹框里的车次号 → 标题为车次号的菜单：巴士派迪搜索（系统浏览器打开 buspedia.top 搜索页）/ 复制车次号 / 即将到站时提醒（占位）
 - 设置页：主题（深色全黑 / 浅色）、使用位置（默认关）、自动刷新车辆信息（默认开 + 15 秒，滑块 1~120 秒）、巴士派迪地区数据（只有“更新巴士派迪地区数据”按钮 + 下方三行状态：更新于 / 数据日期 / 城市个数，不自动更新），即改即存
 - 自动刷新：仅前台、仅当前页面，间隔取设置值；关闭后只保留手动刷新；失败按间隔翻倍退避（封顶 120s）
-- 记忆（SharedPreferences `businfo_prefs`）：`last_city` / `favorites` / `recent_items` / `search_history[cityId]` / `theme` / `use_location` / `auto_refresh` / `refresh_seconds` / `bp_regions` + `bp_regions_time`（手动更新后的巴士派迪地区表）
+- 记忆（SharedPreferences `businfo_prefs`）：`last_city` / `city_history`（最近 5 个城市）/ `favorites` / `recent_items` / `search_history[cityId]` / `theme` / `use_location` / `auto_refresh` / `refresh_seconds` / `bp_regions` + `bp_regions_time`（手动更新后的巴士派迪地区表）
 
 ## 构建
 
@@ -104,7 +108,7 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 
 ```bash
 bash tools/build_apk.sh
-# 产物：dist/车辆信息-0.11.6.apk（同内容英文名 dist/businfo-0.11.6.apk）
+# 产物：dist/车辆信息-0.11.7.apk（同内容英文名 dist/businfo-0.11.7.apk）
 ```
 
 依赖（可用环境变量 `SDK_BT` / `ANDROID_JAR` / `JAVA_HOME` 覆盖）：
@@ -143,7 +147,7 @@ app/src/main/
 └─ res/       layout / values(attrs/styles/colors/strings) / drawable-*dpi(ic_bus) / mipmap-*dpi
 tools/        build_apk.sh  strip_method_parameters.py  copy_cn_name.py  make_icons.py  make_bus_icon.py  gen_buspedia_regions.py  debug.keystore
 docs/         DESIGN.md  FINDINGS.md
-dist/         车辆信息-0.11.6.apk（同内容英文名 businfo-0.11.6.apk）、regions.json（提交到 GitHub 的 update/regions.json）
+dist/         车辆信息-0.11.7.apk（同内容英文名 businfo-0.11.7.apk）、regions.json（提交到 GitHub 的 update/regions.json）
 ```
 
 ## 数据源要点
