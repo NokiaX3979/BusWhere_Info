@@ -34,7 +34,7 @@ BusWhere/                          （仓库根）
 ├─ tools/          build_apk.sh  strip_method_parameters.py  copy_cn_name.py  make_icons.py  make_bus_icon.py  gen_buspedia_regions.py  debug.keystore（签名密钥，固定不变才能覆盖安装）
 ├─ docs/           DESIGN.md（当前实现说明）  FINDINGS.md（调研/踩坑/实测）
 ├─ dist/           regions.json（巴士派迪地区表）；APK/idsig 本地产物不入库
-└─ update/         regions.json（与 dist/regions.json 同内容，供 BusWhere_Info 仓库的 update/regions.json 使用）
+└─ update/         regions.json（App 设置页“更新巴士派迪地区数据”拉取的远程表，与 dist/regions.json 同内容）
 ```
 
 ## 已实现（0.12.2）
@@ -79,7 +79,7 @@ bash tools/build_apk.sh
   - 三种解法：① 用 **JDK 17** 编译（最省事，不生成该属性）；② 换 **R8 8.5+ 的 d8.jar**（`D8_JAR=/path/to/r8-9.6.3.jar bash tools/build_apk.sh`，或升级 build-tools / AGP 8.7+ 自带的新 R8）；③ 保持现状，编译后剥掉 `MethodParameters`（脚本默认做法，离线可用，不影响运行）。
 - 工程同时带了 `settings.gradle` / `build.gradle`（AGP 7.4.2，无依赖），可直接用 Android Studio 打开；Manifest 里保留了 `package` 属性给 aapt2 用。
 - `tools/make_icons.py`：生成临时启动图标（蓝底白色公交），以后换正式图标时替换 `res/mipmap-*/ic_launcher.png`。
-- `tools/gen_buspedia_regions.py`：重新生成巴士派迪地区表 `app/src/main/assets/regions.json` 与 `dist/regions.json`（无头 Edge/Chrome 渲染 `https://buspedia.top/region` + 车来了城市列表；`--offline` 用上次页面缓存）；改了表要把 `dist/regions.json` 提交到 GitHub 仓库的 `update/regions.json`。
+- `tools/gen_buspedia_regions.py`：重新生成巴士派迪地区表 `app/src/main/assets/regions.json` 与 `dist/regions.json`（无头 Edge/Chrome 渲染 `https://buspedia.top/region` + 车来了城市列表；`--offline` 用上次页面缓存）；改了表要把 `dist/regions.json` 提交到本仓库的 `update/regions.json`（App 更新按钮拉取的就是它）。
 - APK 产物不入库（`.gitignore` 忽略 `dist/*.apk`、`dist/*.idsig`），本地构建产物在 `dist/`；需要分发时把 `dist/车辆信息-<版本>.apk` 作为 GitHub Release 附件上传。
 
 ## 数据源要点

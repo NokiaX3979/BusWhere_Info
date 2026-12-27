@@ -161,7 +161,7 @@
 - 用途：在 App 里点车次号 → "巴士派迪搜索" → 系统默认浏览器打开 `https://buspedia.top/search?name=<name>&filter=v[&region=<id>]`（爱好者维护的公交维基，收录不全；**不做 App 内 WebView**：Nuxt 3/Vuetify 3 需要现代内核，Android 4.4 自带浏览器跑不了；搜不到时由网页自己提示"没有找到与 X 相关的结果"）。
 - 参数：`name` 关键词（子串匹配车牌/自编号/公司/线路名）；`filter=v` 只看车辆；`region` 地区 id（可选，**只影响排序/高亮，不过滤**，本地结果排前、其余变灰）。
 - 车次号规范化（`BusPedia.normalizeLicence`）：车牌形态（汉字 + A-Z + 4~6 位字母数字，去空白/·/- 后总长 6~9，如 `闽A07863D`、`鲁B 00970D`）→ 大写并在第 2 个字符后插一个空格（buspedia 车牌统一存成"闽A 07863D"，不带空格搜不到）；纯数字自编号（`309`、`47252`）、内部号（`000000A360`）原样。
-- 地区映射表（`BusPedia`）：`车来了 cityId → buspedia regionId`。`tools/gen_buspedia_regions.py` 抓 `https://buspedia.top/region`（无头 Edge 渲染后解析 `/region/<id>`，395 个地区）+ 车来了 `/wwd/ncitylist`（476 城），按 `名称 / +市 / +盟 / +地区 / 前缀` 匹配出 **285** 条（其余 191 个县级市 buspedia 没有地区条目，不带 region）；产出 `app/src/main/assets/regions.json`（内置）与 `dist/regions.json`（上传 GitHub 的 `update/regions.json`），格式 `{version, updated, map:{cityId:regionId}}`。
+- 地区映射表（`BusPedia`）：`车来了 cityId → buspedia regionId`。`tools/gen_buspedia_regions.py` 抓 `https://buspedia.top/region`（无头 Edge 渲染后解析 `/region/<id>`，395 个地区）+ 车来了 `/wwd/ncitylist`（476 城），按 `名称 / +市 / +盟 / +地区 / 前缀` 匹配出 **285** 条（其余 191 个县级市 buspedia 没有地区条目，不带 region）；产出 `app/src/main/assets/regions.json`（内置）与 `dist/regions.json`（提交到本仓库 `update/regions.json`，即 App 更新按钮拉取的远程表），格式 `{version, updated, map:{cityId:regionId}}`。
 - 加载优先级：`bp_regions`（用户手动更新过的完整表，整体覆盖）→ `assets/regions.json`（内置，回退）→ 空表（只是不带 region）。校验：`map` 非空、key 为 1~8 位字母数字、value 1~1000000，任何一条不合法整份拒绝并保留旧表。
 
 ## 6. 刷新与错误处理
