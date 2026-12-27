@@ -1,6 +1,6 @@
 # 车辆信息 · 设计与实现说明（Android 4.4 Holo）
 
-> 状态：**0.12.1**（2026-12-26）。构建方法、版本记录见根目录 `README.md`；接口调研与踩坑记录见 `docs/FINDINGS.md`。
+> 状态：**0.12.2**（2026-12-27）。构建方法、版本记录见根目录 `README.md`；接口调研与踩坑记录见 `docs/FINDINGS.md`。
 > 本文只描述**当前实现**与关键决策，不再保留早期思路稿。
 
 ## 1. 定位与约束
@@ -79,7 +79,7 @@
   - **到站车辆**（`state == 1`，`bus.order == 站序`）：行右侧显示公交车小图标（`ic_bus`）+ 车次号（最多 3 个，再多 `+N`）；点右侧弹"该站车辆 · 站名"对话框（每行一个编号/无编号车辆，最多 10 行，超出"…共 N 辆"；点车次号弹车次号菜单）；无车留空。
   - **在途车辆**（`state != 1`）：`bus.order = o` 表示车正开往站序 o 的站、在 o−1 与 o 之间（见 §5.3），所以显示在 o 站那一行的**前一行（j−1）行底的在途条** `transit` 里（中间有"该站不停靠"的站时落在最后一个不停靠站的行底，仍紧挨目标站）；样式与到站车辆一致（`ic_bus` + 车次号，最多 3 个 +N，不显示距离/时间），位置也和到站车辆同一列**右对齐**（`layout_gravity=right`、`maxWidth 205dp`，0.11.1）；点开弹"在途车辆 · 开往 X"对话框（X 为目标站名，点车次号同样弹车次号菜单）。`buildTransit()` 在每次加载成功后按站序归组，在途条只在行内出现/消失，不增删行。
 - **按 `line.state` 降级**：非 0 时不算到站，顶部"我的车站"下方（或未选站时的块内）只显示文案：`-1 等待发车`、`-2 暂无车辆时间`、`-3 本线路末班时间已过`、`-4 首班未到`、`-5 暂无车辆信息`、`-10 线路调整中`（`desc` 非空优先用 `desc`）。
-- **换向**：用 `otherlines[0].lineId` 重新加载另一方向；换向后站点序列不同，"我的车站"清空重选。
+- **换向**：用 `otherlines[0].lineId` 重新加载另一方向；换向时记住原来的“我的车站”站名，加载后在新方向里按站名找回（对向线路站名相同、顺序相反；只认同名且非不停靠站），找到就带新方向的站序/下一站名重新请求并滚动到该站，找不到（单行站等）保持未选（`pendingMyStationName` + `restoreMyStationAfterSwap`，0.12.2 起；之前是直接清空）。
 - 关注：只存 `{cityId, lineId, name, startSn, endSn}`，不缓存线路数据；`lineId` 带方向，换向后的另一方向单独算一条。
 - 每次加载成功把线路写入"最近使用"；自动刷新由 `Poller` 控制，刷新失败保留旧数据并在顶部提示"…，点此重试"。
 
@@ -196,7 +196,7 @@ app/src/main/assets/regions.json   内置巴士派迪地区表（tools/gen_buspe
 - 本机没有 Gradle：`bash tools/build_apk.sh` 依次做 aapt2 compile/link → `javac --release 8` → `tools/strip_method_parameters.py` → d8 → 塞入 classes.dex → zipalign → apksigner（v1+v2+v3，`tools/debug.keystore`），产物 `dist/车辆信息-<版本>.apk`（英文名 `businfo-<版本>.apk`，由 `tools/copy_cn_name.py` 复制）。
 - 依赖：`D:\soft\android-14`（build-tools 34）、`D:\soft\platform34b\android-34\android.jar`、Zulu 21（可用 `SDK_BT` / `ANDROID_JAR` / `JAVA_HOME` / `D8_JAR` 覆盖）。
 - **javac 21 与旧 D8 的坑**：JDK 21 会给匿名类/桥接方法的合成参数写 `<no name> mandated` 的 `MethodParameters`，build-tools 34 自带 D8（R8 8.2.2-dev）解析时 NPE；`strip_method_parameters.py` 在 d8 前剥掉该属性（不影响运行）。替代方案：JDK 17 编译，或换 R8 8.5+ 的 d8.jar（`D8_JAR=...`）。
-- **版本规则**：大功能 / 重要修复 versionName +0.1（0.4…0.9→0.10、0.10→0.11）；小功能增强、小修补不 +0.1（如 0.8→0.83、0.85→0.9 为清理+整理、0.10→0.10.2）；每次发版 versionCode +1。当前 **0.12.1 / versionCode 26**。改版本要同步 `tools/build_apk.sh`、`AndroidManifest.xml`、`app/build.gradle` 和关于页文案（含构建日期到分钟）。
+- **版本规则**：大功能 / 重要修复 versionName +0.1（0.4…0.9→0.10、0.10→0.11）；小功能增强、小修补不 +0.1（如 0.8→0.83、0.85→0.9 为清理+整理、0.10→0.10.2）；每次发版 versionCode +1。当前 **0.12.2 / versionCode 27**。改版本要同步 `tools/build_apk.sh`、`AndroidManifest.xml`、`app/build.gradle` 和关于页文案（含构建日期到分钟）。
 
 ## 9. 后续计划
 

@@ -129,6 +129,8 @@ public class LineActivity extends BaseActivity {
     /** 自动定位单次定位超时（毫秒）。 */
     private static final long AUTO_LOCATE_TIMEOUT_MS = 15000;
 
+    /** 换向后要保留的"我的车站"站名（对向线路站名相同、顺序相反，加载后按站名找回）。 */
+    private String pendingMyStationName;
     /** 自动定位状态：作废（手动选站/换向）、已处理过结果、待应用的定位坐标。 */
     private boolean autoLocateCancelled = false;
     private boolean autoLocateConsumed = false;
@@ -478,7 +480,9 @@ public class LineActivity extends BaseActivity {
         lineName = detail.name;
         startSn = detail.otherStartSn;
         endSn = detail.otherEndSn;
-        // 换向后站点序列不同，重新选择"我的车站"；换向不重新自动定位，还没回来的定位结果也作废
+        // 换向：对向线路站名相同、顺序相反，记住原来的"我的车站"站名，加载后按站名找回（找不到再清空）；
+        // 换向不重新自动定位，还没回来的定位结果也作废
+        pendingMyStationName = myOrder > 0 ? mySn : null;
         myOrder = -1;
         mySn = null;
         myNsn = null;
@@ -496,6 +500,38 @@ public class LineActivity extends BaseActivity {
         updateMyStationBlock();
         load();
         invalidateOptionsMenu();
+    }
+
+    /**
+     * 换向加载完成后按站名把原来的"我的车站"在新方向里找回（同名且非不停靠站）；
+     * 找到就带上新方向的站序/下一站名重新请求并滚动到该站，找不到（单行站等）保持未选。
+     */
+    private void restoreMyStationAfterSwap(LineDetail d) {
+        if (pendingMyStationName == null || pendingMyStationName.isEmpty()) {
+            return;
+        }
+        String name = pendingMyStationName;
+        pendingMyStationName = null;
+        int pos = -1;
+        for (int i = 0; i < d.stations.size(); i++) {
+            StopOnLine s = d.stations.get(i);
+            if (s.special == 0 && name.equals(s.sn)) {
+                pos = i;
+                break;
+            }
+        }
+        if (pos < 0) {
+            return;
+        }
+        StopOnLine s = d.stations.get(pos);
+        myOrder = s.order;
+        mySn = s.sn;
+        mySid = s.sId;
+        myNsn = (pos + 1 < d.stations.size()) ? d.stations.get(pos + 1).sn : "";
+        scrolled = false;
+        blockError = false;
+        myLoading = true;
+        load();
     }
 
     /** 点站点行：设为"我的车站"，按该站重新请求到站预测。 */
@@ -689,6 +725,7 @@ public class LineActivity extends BaseActivity {
         lineName = d.name;
         myLoading = false;
         blockError = false;
+        restoreMyStationAfterSwap(d);
         if (myOrder > 0) {
             int mineIdx = indexOfOrder(myOrder);
             if (mineIdx < 0 || d.stations.get(mineIdx).special != 0) {

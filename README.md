@@ -5,11 +5,13 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 
 - 应用名：车辆信息　包名：`dev.nx.businfo`
 - minSdk 19 / targetSdk 26 / compileSdk 34
-- 当前版本：**0.12.1**（versionCode 26）
+- 当前版本：**0.12.2**（versionCode 27）
 - **版本规则**：大功能 / 重要修复版本号 +0.1（0.4…0.9、0.10、0.11）；小功能增强、小修补不 +0.1（如 0.8 → 0.83、0.10 → 0.10.2）；每次发版 versionCode 仍 +1
 
 ## 版本记录
 
+- **0.12.2**（换向保留“我的车站”）
+  1. 换向时不再直接清空“我的车站”：`swap()` 记住原站名（`pendingMyStationName`），对向线路加载完成后按站名在新方向里找回（同名且非不停靠站），带上新方向的 `targetOrder` / 下一站名重新请求到站时间并滚动到该站；对向没有这一站（单行站等）时保持未选。换向仍不重新自动定位。
 - **0.12.1**（修复首页快速甩动切页时上方标签慢一拍）
   1. 原因：`SwipePager` 的 `notifyScrolled` 只在 `onTouchEvent` 的 DOWN 里置 true；正常滑动是 `onInterceptTouchEvent` 拦截接管的手势（DOWN 走了子 View），UP 后开始惯性滚动时 `notifyScrolled` 还是 false，`computeScroll` 不回调 `onPageScrolled`，标签要等动画结束的 `finishScroll → onPageSelected` 才切换（慢慢拖时拖动阶段直接调 `dispatchScrolled`，过半就切，所以只有快速甩动觉得慢）。
   2. 修复：拦截 DOWN 和松手开始滚动时都置 `notifyScrolled = true`，甩动动画过半同样回调 `onPageScrolled`，标签和拖动一样在过半时切换；点 Tab 的平滑滚动仍不触发中间标签。
@@ -118,7 +120,7 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 
 ```bash
 bash tools/build_apk.sh
-# 产物：dist/车辆信息-0.12.1.apk（同内容英文名 dist/businfo-0.12.1.apk）
+# 产物：dist/车辆信息-0.12.2.apk（同内容英文名 dist/businfo-0.12.2.apk）
 ```
 
 依赖（可用环境变量 `SDK_BT` / `ANDROID_JAR` / `JAVA_HOME` 覆盖）：
@@ -157,7 +159,7 @@ app/src/main/
 └─ res/       layout / values(attrs/styles/colors/strings) / drawable-*dpi(ic_bus) / mipmap-*dpi
 tools/        build_apk.sh  strip_method_parameters.py  copy_cn_name.py  make_icons.py  make_bus_icon.py  gen_buspedia_regions.py  debug.keystore
 docs/         DESIGN.md  FINDINGS.md
-dist/         车辆信息-0.12.1.apk（同内容英文名 businfo-0.12.1.apk）、regions.json（提交到 GitHub 的 update/regions.json）
+dist/         车辆信息-0.12.2.apk（同内容英文名 businfo-0.12.2.apk）、regions.json（提交到 GitHub 的 update/regions.json）
 ```
 
 ## 数据源要点
