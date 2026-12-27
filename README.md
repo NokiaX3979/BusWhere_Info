@@ -11,7 +11,7 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 ## 仓库结构
 
 | 路径 | 内容 |
-|---|---|---|
+|---|---|
 | `app/src/main/java/`、`res/`、`assets/`、`AndroidManifest.xml` | 全部 Java 代码、布局/样式/字符串/图标、内置地区表 `regions.json`、清单 |
 | `app/build.gradle`、根 `build.gradle` / `settings.gradle` / `gradle.properties` | Android Studio 工程配置（无 Gradle 时也能用 `tools/build_apk.sh` 构建） |
 | `tools/` | `build_apk.sh`、`strip_method_parameters.py`、`copy_cn_name.py`、`gen_buspedia_regions.py`、`make_icons.py`、`make_bus_icon.py`、`debug.keystore`（签名密钥，固定不变才能覆盖安装） |
