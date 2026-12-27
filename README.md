@@ -10,7 +10,7 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 
 ## 仓库结构（上传 GitHub）
 
-**整个 `D://project//BusWhere` 就是仓库根目录，不是只传 `app/src/main`。** `app/src/main` 只是 Android 源码那一部分：
+**整个 `D:\project\BusWhere` 就是仓库根目录，不是只传 `app/src/main`。** `app/src/main` 只是 Android 源码那一部分：
 
 | 路径 | 内容 | 是否入库 |
 |---|---|---|
