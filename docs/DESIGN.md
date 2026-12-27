@@ -45,7 +45,7 @@
 
 - 顶部：`使用位置` 开关（默认关，与设置页共用 `use_location`）+ 定位结果文字 + "使用"按钮；下面是过滤输入框 + 城市列表。
 - 开关关闭：不申请权限、不定位，显示"使用位置已关闭"。
-- 开关打开：6.0+ 未授权先 `requestPermissions`（拒绝则回弹为关 + 提示，不反复弹）；已授权/4.4 用 `Locator` 取经纬度（5 分钟内 lastKnown，否则 `requestSingleUpdate`，网络优先、12s 超时）；再调 `ncitylist` 带 `lat/lng/gpstype=wgs`，取 `isGpsCity=1` 的城市：
+- 开关打开：6.0+ 未授权先 `requestPermissions`（拒绝则回弹为关 + 提示，不反复弹）；已授权/4.4 用 `Locator` 取经纬度（5 分钟内 lastKnown，否则 `requestSingleUpdate`，网络优先、默认 12s 超时；线路详情自动选站用 15s）；再调 `ncitylist` 带 `lat/lng/gpstype=wgs`，取 `isGpsCity=1` 的城市：
   - `isSupport=1` → "定位到：北京 [使用]"，**不自动切换**，点"使用"才写入；
   - `isSupport=0` → "定位到：西安（暂未接入）"，灰字不可点；
   - 失败 → "无法定位，请手动选择"。
@@ -126,7 +126,7 @@
 | `auto_refresh` | 布尔 | `true` | 自动刷新车辆信息 |
 | `refresh_seconds` | 整数 | `15` | 自动刷新间隔，1~120 |
 | `bp_regions` | 字符串 | 无 | 手动更新后的巴士派迪地区表 JSON 原文（完整表，整体覆盖内置表；没有则用 `assets/regions.json`） |
-| `bp_regions_time` | 长整 | `0` | 上次更新成功的时间戳（设置页显示"已更新 MM-dd HH:mm"） |
+| `bp_regions_time` | 长整 | `0` | 上次更新成功的时间戳（设置页“更新于”显示 `yyyy-MM-dd HH:mm`） |
 
 ## 5. 数据源：车来了接口
 
@@ -146,7 +146,7 @@
 | 线路详情 | `bus/line!encryptedLineDetail.action` | `lineId`，可选 `stationName,nextStationName,targetOrder`，`vc=1000000,hpGnv=1` + cryptoSign | `{line, stations[], buses[], roads[], otherlines[], targetOrder, depTable, state…}` |
 | 发车时刻表 | `bus/line!depTimeTable.action` | `lineId` + cryptoSign | `{timetable:[{fTime,eTime,type,times[]}], currX, currY, tip}` |
 | 站点详情 | `bus/stop!encryptedStnDetail.action` | `stationId, destSId=-1` + cryptoSign | `{sn, sId, lines:[{line, targetStation, nextStation, stnStates[]}]}` |
-| 附近站点 | `bus/stop!encryptedNearlines.action` | `cityState=2` + cryptoSign、`lat/lng/geo_lat/geo_lng/gpstype=wgs`（设备定位是 WGS84，必须传 `wgs`；接口 `gpstype` 语义：`wgs`=WGS84、`gcj`=GCJ-02、`1`/`0`/`2`=BD09 百度坐标，站点 `lat/lng` 就是 BD09；传错距离偏 500m~1.2km） | `{nearLines:[{sId,sn,distance,lines[]}]}`（只前两个站有 lines） |
+| 附近站点 | `bus/stop!encryptedNearlines.action` | `cityState=2` + cryptoSign、`lat/lng/geo_lat/geo_lng/gpstype=wgs`（设备定位是 WGS84，必须传 `wgs`；接口 `gpstype` 语义：`wgs`=WGS84、`gcj`=GCJ-02、`1`/`0`/`2`=BD09 百度坐标，站点 `lat/lng` 就是 BD09；传错（如把 WGS 当 BD09）距离偏约 1.2km） | `{nearLines:[{sId,sn,distance,lines[]}]}`（只前两个站有 lines） |
 
 未接入：`transfer/transit!integrate.action`（路线规划，已决定不做）、`bus/query!searchMore.action`（地点搜索）、`bus/line!encryptedTsfRealInfos.action`（换乘实时到站）。
 
@@ -196,10 +196,13 @@ app/src/main/assets/regions.json   内置巴士派迪地区表（tools/gen_buspe
 - 本机没有 Gradle：`bash tools/build_apk.sh` 依次做 aapt2 compile/link → `javac --release 8` → `tools/strip_method_parameters.py` → d8 → 塞入 classes.dex → zipalign → apksigner（v1+v2+v3，`tools/debug.keystore`），产物 `dist/车辆信息-<版本>.apk`（英文名 `businfo-<版本>.apk`，由 `tools/copy_cn_name.py` 复制）。
 - 依赖：`D:\soft\android-14`（build-tools 34）、`D:\soft\platform34b\android-34\android.jar`、Zulu 21（可用 `SDK_BT` / `ANDROID_JAR` / `JAVA_HOME` / `D8_JAR` 覆盖）。
 - **javac 21 与旧 D8 的坑**：JDK 21 会给匿名类/桥接方法的合成参数写 `<no name> mandated` 的 `MethodParameters`，build-tools 34 自带 D8（R8 8.2.2-dev）解析时 NPE；`strip_method_parameters.py` 在 d8 前剥掉该属性（不影响运行）。替代方案：JDK 17 编译，或换 R8 8.5+ 的 d8.jar（`D8_JAR=...`）。
-- **版本规则**：大功能 / 重要修复 versionName +0.1（0.4…0.9→0.10、0.10→0.11）；小功能增强、小修补不 +0.1（如 0.8→0.83、0.85→0.9 为清理+整理、0.10→0.10.2）；每次发版 versionCode +1。当前 **0.12.2 / versionCode 27**。改版本要同步 `tools/build_apk.sh`、`AndroidManifest.xml`、`app/build.gradle` 和关于页文案（含构建日期到分钟）。
+- **版本规则**：大功能 / 重要修复 versionName +0.1（0.4…0.9→0.10→0.11→0.12）；小功能增强、小修补不 +0.1（如 0.8→0.83、0.85→0.9 为清理+整理、0.10→0.10.2、0.11→0.11.8）；每次发版 versionCode +1。当前 **0.12.2 / versionCode 27**。改版本要同步 `tools/build_apk.sh`、`AndroidManifest.xml`、`app/build.gradle` 和关于页文案（含构建日期到分钟）。
 
-## 9. 后续计划
+## 9. 已放弃 / 后续计划
 
 - **路线规划（换乘）已放弃（0.10 决定）**：车来了网页版的换乘规划逻辑太差，不如用户自己用其他地图软件导航规划；首页第 4 个 Tab 与 `RoutePlanFragment`、占位布局已删除，之前的接口调研记录也已删除，后续不再做。原计划里的 `transfer/transit!integrate.action`、`bus/query!searchMore.action`、`bus/line!encryptedTsfRealInfos.action` 均不接入。
-- 0.10 已实现：巴士派迪车次号搜索 + 地区表（内置 + 设置页手动更新，见 §5.4 与 `docs/FINDINGS.md` 第 2 节）。
-- 其它候选：到站提醒（车次号菜单已预留“即将到站时提醒”入口）、桌面小部件、正式图标（当前为 `tools/make_icons.py` 生成的临时图标）。
+- **0.10~0.12.2 已完成**：巴士派迪车次号搜索 + 地区表（§5.4）；线路详情站点行改版（圆点靠上 + 在途车，§3.4）；附近线路坐标修正（`gpstype=wgs`，0.11.8）；自动定位最近车站（0.12）；换向保留“我的车站”（0.12.2）。
+- 后续候选：
+  - **到站提醒**：车次号菜单已预留“即将到站时提醒”入口。新版安卓后台保活限制多（8.0+ 前台服务 + 常驻通知、Doze 熄屏断网需引导“忽略电池优化”、13+ 通知权限、国产 ROM 自启动/后台冻结），建议先做“仅前台提醒”（复用 `Poller`），再做“前台服务 + 常驻通知 + 白名单引导”。
+  - 桌面小部件、正式图标（当前为 `tools/make_icons.py` 生成的临时图标）。
+- 参考：运行时内存实测见 `docs/FINDINGS.md` 第 6 节（无泄漏；Java 堆 2.5~4 MB）。

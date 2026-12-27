@@ -6,7 +6,24 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 - 应用名：车辆信息　包名：`dev.nx.businfo`
 - minSdk 19 / targetSdk 26 / compileSdk 34
 - 当前版本：**0.12.2**（versionCode 27）
-- **版本规则**：大功能 / 重要修复版本号 +0.1（0.4…0.9、0.10、0.11）；小功能增强、小修补不 +0.1（如 0.8 → 0.83、0.10 → 0.10.2）；每次发版 versionCode 仍 +1
+- **版本规则**：大功能 / 重要修复版本号 +0.1（0.4…0.12）；小功能增强、小修补不 +0.1（如 0.8 → 0.83、0.10 → 0.10.2、0.11 → 0.11.8）；每次发版 versionCode 仍 +1
+
+## 仓库结构（上传 GitHub）
+
+**整个 `D://project//BusWhere` 就是仓库根目录，不是只传 `app/src/main`。** `app/src/main` 只是 Android 源码那一部分：
+
+| 路径 | 内容 | 是否入库 |
+|---|---|---|
+| `app/src/main/java/`、`res/`、`assets/`、`AndroidManifest.xml` | 全部 Java 代码、布局/样式/字符串/图标、内置地区表 `regions.json`、清单 | 入库 |
+| `app/build.gradle`、根 `build.gradle` / `settings.gradle` / `gradle.properties` | Android Studio 工程配置（无 Gradle 时也能用 `tools/build_apk.sh` 构建） | 入库 |
+| `tools/` | `build_apk.sh`、`strip_method_parameters.py`、`copy_cn_name.py`、`gen_buspedia_regions.py`、`make_icons.py`、`make_bus_icon.py`、`debug.keystore`（签名密钥，固定不变才能覆盖安装） | 入库 |
+| `docs/` | `DESIGN.md`（当前实现说明）、`FINDINGS.md`（调研/踩坑/实测） | 入库 |
+| `README.md`、`.gitignore` | 本文件、忽略规则 | 入库 |
+| `dist/regions.json` | 巴士派迪地区表（另需提交到 `BusWhere_Info` 仓库的 `update/regions.json`，App 设置页更新按钮拉取它） | 入库 |
+| `dist/*.apk`、`dist/*.idsig` | 本地构建产物 | **不入库**（`.gitignore` 忽略；分发用 GitHub Releases 附 `dist/车辆信息-<版本>.apk`） |
+| `build/`、`.workbuddy-ai/` | 编译中间产物、本地工作笔记 | 不入库 |
+
+推送：`git remote add origin <仓库地址>` → `git push -u origin main`（当前 git 历史：0.10.2 基线 `c0a8f67` 起逐版提交）。
 
 ## 版本记录
 
@@ -97,17 +114,17 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
   5. 设置页新增"主题"分组：深色（全黑，默认）/ 浅色。
 - **0.3**：初版（首页 4 Tab、收藏、最近使用、附近、搜索历史、线路/站点详情、设置页、自动刷新、城市选择与定位）。
 
-## 已实现（0.10）
+## 已实现（0.12.2）
 
 - 启动：读不到 `last_city`（首次安装 / 重装 / 清应用数据）直接弹城市选择页，选完才进首页
 - 首页 3 个 Tab（Holo ActionBar Tabs，跟手左右滑动 + 惯性翻页）：**收藏线路**（默认）/ **最近使用** / **附近线路**；整体深色 Holo 主题（全黑底 + Holo 蓝/白），设置页可切浅色
 - 不做路线规划（换乘）：车来了网页版换乘规划逻辑太差，不如用其他地图软件导航，首页不保留入口（见 `docs/DESIGN.md` 第 9 节）
-- 收藏线路：线路详情 ActionBar 星标关注 / 取消；首页点击进入，长按取消关注；只存 id 和名称，不缓存线路数据
-- 最近使用：打开过的线路和站点（共用 20 条，按 `kind + id` 去重，只显示当前城市），长按删除
+- 收藏线路：线路详情 ActionBar 星标关注 / 取消；首页点击进入，长按弹确认框（标题 = 线路名，左“确认”/右“取消”）取消关注；只存 id 和名称，不缓存线路数据
+- 最近使用：打开过的线路和站点（共用 20 条，按 `kind + id` 去重，只显示当前城市），长按弹确认框（左“删除”/右“取消”）
 - 附近线路：受"使用位置"开关控制（默认关）；开启后走权限分支（6.0+ 运行时申请，4.4 安装时授予）→ 定位 → 附近站点列表
 - 城市选择：使用位置开关 + 定位城市（`ncitylist` 带 `lat/lng/gpstype=wgs`，`isGpsCity=1 且 isSupport=1` 才可用，点"使用"才切换）+ 历史城市（最近 5 条）/ 热门城市 / 全部城市（按拼音首字母分组头）+ 过滤 + 右侧 A-Z 字母索引（跳到分组头）
 - 搜索：线路 / 站点分组结果；输入框为空显示**当前城市**的搜索历史（只记点选过的线路/站点，点条目直接打开详情），每条右侧"✕"删单条，最下方居中"清除搜索记录"清空当前城市
-- 线路详情：进入时自动定位最近的车站（使用位置开着 + 有权限 + 未带目标站；≤2km 自动设为我的车站，15s 超时，换向不重算）；换向；ActionBar 星标/时钟（发车时间预测）/刷新；顶部"我的车站"最近三辆车（`车次号 时间-距离,几站`，点车次号弹菜单）；站点列表圆点靠行顶与站名对齐、左侧竖线按路况着色（畅通/缓慢/拥堵/不停靠灰，行顶 14dp 尾巴按 56dp 估算 + 7dp 分块），站名下方显示"该站不停靠"/"临时停靠"标签（点"该站不停靠"的站提示 `fakeDesc`）；到站车辆（`state=1`）在站名右侧标公交车图标 + 车次号（最多 3 个 + `+N`，点开看全部），在途车辆（`state!=1`）在开往站的前一行行底在途条显示（同样只显示车次号，点开“在途车辆 · 开往 X”）；点站点行设为我的车站并重新请求；按 `line.state` 降级文案
+- 线路详情：进入时自动定位最近的车站（使用位置开着 + 有权限 + 未带目标站；≤2km 自动设为我的车站，15s 超时，换向不重算）；换向保留“我的车站”（按站名在对向线路找回，找不到保持未选）；ActionBar 星标/时钟（发车时间预测）/刷新；顶部"我的车站"最近三辆车（`车次号 时间-距离,几站`，点车次号弹菜单）；站点列表圆点靠行顶与站名对齐、左侧竖线按路况着色（畅通/缓慢/拥堵/不停靠灰，行顶 14dp 尾巴按 56dp 估算 + 7dp 分块），站名下方显示"该站不停靠"/"临时停靠"标签（点"该站不停靠"的站提示 `fakeDesc`）；到站车辆（`state=1`）在站名右侧标公交车图标 + 车次号（最多 3 个 + `+N`，点开看全部），在途车辆（`state!=1`）在开往站的前一行行底在途条显示（同样只显示车次号，点开“在途车辆 · 开往 X”）；点站点行设为我的车站并重新请求；按 `line.state` 降级文案
 - 站点详情：经过线路 + 到站摘要；点线路进线路详情并定位到该站
 - 车次号菜单（线路详情）：点顶部最近三辆或“该站车辆”弹框里的车次号 → 标题为车次号的菜单：巴士派迪搜索（系统浏览器打开 buspedia.top 搜索页）/ 复制车次号 / 即将到站时提醒（占位）
 - 设置页：主题（深色全黑 / 浅色）、使用位置（默认关）、自动刷新车辆信息（默认开 + 15 秒，滑块 1~120 秒）、巴士派迪地区数据（只有“更新巴士派迪地区数据”按钮 + 下方三行状态：更新于 / 数据日期 / 城市个数，不自动更新），即改即存
@@ -140,26 +157,32 @@ bash tools/build_apk.sh
 - 工程同时带了 `settings.gradle` / `build.gradle`（AGP 7.4.2，无依赖），可直接用 Android Studio 打开；Manifest 里保留了 `package` 属性给 aapt2 用。
 - `tools/make_icons.py`：生成临时启动图标（蓝底白色公交），以后换正式图标时替换 `res/mipmap-*/ic_launcher.png`。
 - `tools/gen_buspedia_regions.py`：重新生成巴士派迪地区表 `app/src/main/assets/regions.json` 与 `dist/regions.json`（无头 Edge/Chrome 渲染 `https://buspedia.top/region` + 车来了城市列表；`--offline` 用上次页面缓存）；改了表要把 `dist/regions.json` 提交到 GitHub 仓库的 `update/regions.json`。
+- APK 产物不入库（`.gitignore` 忽略 `dist/*.apk`、`dist/*.idsig`），本地构建产物在 `dist/`；需要分发时把 `dist/车辆信息-<版本>.apk` 作为 GitHub Release 附件上传。
 
 ## 目录
 
 ```
-app/src/main/
-├─ AndroidManifest.xml
-├─ java/dev/nx/businfo/
-│  ├─ api/    Crypto(签名+MD5+AES)  Tls12  Http  ChelaileApi  ApiException
-│  ├─ core/   ArrivalFormatter(到站/车次号/路况色)  Poller(轮询+退避)  Locator  Perm  Ui  BusPedia(车次号搜索/地区表)
-│  ├─ model/  Models（全部数据模型）
-│  ├─ store/  Prefs
-│  └─ ui/     BaseActivity  MainActivity  CityActivity  SearchActivity  LineActivity
-│             StopActivity  TimetableActivity  SettingsActivity  Refreshable
-│             fragment/ BaseListFragment FavoriteFragment RecentFragment NearbyFragment
-│             view/ SwipePager  RefreshSpinner  RotatingDrawable  StationIndicatorDrawable
-├─ assets/   regions.json（内置巴士派迪地区表）
-└─ res/       layout / values(attrs/styles/colors/strings) / drawable-*dpi(ic_bus) / mipmap-*dpi
-tools/        build_apk.sh  strip_method_parameters.py  copy_cn_name.py  make_icons.py  make_bus_icon.py  gen_buspedia_regions.py  debug.keystore
-docs/         DESIGN.md  FINDINGS.md
-dist/         车辆信息-0.12.2.apk（同内容英文名 businfo-0.12.2.apk）、regions.json（提交到 GitHub 的 update/regions.json）
+BusWhere/                          （仓库根，上传 GitHub 用整个目录）
+├─ README.md  .gitignore
+├─ build.gradle  settings.gradle  gradle.properties
+├─ app/
+│  ├─ build.gradle
+│  └─ src/main/
+│     ├─ AndroidManifest.xml
+│     ├─ java/dev/nx/businfo/
+│     │  ├─ api/    Crypto(签名+MD5+AES)  Tls12  Http  ChelaileApi  ApiException
+│     │  ├─ core/   ArrivalFormatter(到站/车次号/路况色)  Poller(轮询+退避)  Locator  Perm  Ui  BusPedia(车次号搜索/地区表)
+│     │  ├─ model/  Models（全部数据模型）
+│     │  ├─ store/  Prefs
+│     │  └─ ui/     BaseActivity  MainActivity  CityActivity  SearchActivity  LineActivity
+│     │             StopActivity  TimetableActivity  SettingsActivity  Refreshable
+│     │             fragment/ BaseListFragment FavoriteFragment RecentFragment NearbyFragment
+│     │             view/ SwipePager  RefreshSpinner  RotatingDrawable  StationIndicatorDrawable
+│     ├─ assets/   regions.json（内置巴士派迪地区表）
+│     └─ res/       layout / values(attrs/styles/colors/strings) / drawable-*dpi(ic_bus) / mipmap-*dpi
+├─ tools/          build_apk.sh  strip_method_parameters.py  copy_cn_name.py  make_icons.py  make_bus_icon.py  gen_buspedia_regions.py  debug.keystore
+├─ docs/           DESIGN.md  FINDINGS.md
+└─ dist/           regions.json（提交到 BusWhere_Info 仓库的 update/regions.json）；APK 产物不入库
 ```
 
 ## 数据源要点
@@ -169,10 +192,12 @@ dist/         车辆信息-0.12.2.apk（同内容英文名 businfo-0.12.2.apk）
 - 城市以城市列表为唯一白名单（476 城）；西安不在列表里（`isSupport=0`），不提供
 - 实时车辆与车次号按城市可用：成都/济南/福州等有车有编号，上海/合肥有车无编号，北京目前返回 `state=-5 暂无车辆信息`
 - 线路详情带 `stationName/nextStationName/targetOrder` 请求时，`buses[].travels[0].travelTime` 就是到"我的车站"的秒数；`bus.order` 是车正开往/即将到达的站序，`state=1` 为到站（`distanceToSc=0`）、`state=0` 为行驶中（在 `order−1` 与 `order` 之间，`distanceToSc` 为距 `order` 站剩余米数）；到站距离 = `distanceToSc` + 中间各站 `distanceToSp` 之和
+- 坐标：设备定位是 WGS84；附近接口 `encryptedNearlines` 的 `gpstype` 必须传 `wgs`（`1/0/2` 表示 BD09、`gcj` 表示 GCJ-02，传错距离偏约 1.2km，0.11.8 修）；线路详情站点 `lat/lng` 是 BD09、`wgsLat/wgsLng` 是 WGS84（0.12 自动选最近站用后者）
 
 ## 已知限制
 
 - 图标是临时的（`tools/make_icons.py` 生成），以后换正式图标时替换 `res/mipmap-*/ic_launcher.png`。
 - 不做路线规划（换乘）：车来了网页版换乘规划逻辑太差，不如直接用其他地图软件导航；首页没有路线规划入口，相关调研记录已删除（见 `docs/DESIGN.md` 第 9 节）。
 - 巴士派迪是爱好者维护的 wiki，收录不全；纯数字车次号（如 `309`、`47252`）搜索容易命中多条（网页每类上限 36 条并提示），车牌格式最准。
+- 到站提醒未实现：车次号菜单里的“即将到站时提醒”目前只是占位 toast；新版安卓后台保活限制多（前台服务 + 常驻通知 + 忽略电池优化白名单），后续如要做建议先做“仅前台提醒”。
 - 仅个人学习使用，接口来自车来了网页版公开脚本，协议变动时只需改 `api/Crypto.java` 与 `api/ChelaileApi.java`。

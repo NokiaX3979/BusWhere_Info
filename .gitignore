@@ -1,2 +1,4 @@
 build/
 .workbuddy-ai/
+dist/*.apk
+dist/*.idsig
