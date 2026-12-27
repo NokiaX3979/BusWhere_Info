@@ -8,22 +8,18 @@ Android 4.4.4（API 19）起可用的原生 Holo 风格公交到站查询 App，
 - 当前版本：**0.12.2**（versionCode 27）
 - **版本规则**：大功能 / 重要修复版本号 +0.1（0.4…0.12）；小功能增强、小修补不 +0.1（如 0.8 → 0.83、0.10 → 0.10.2、0.11 → 0.11.8）；每次发版 versionCode 仍 +1
 
-## 仓库结构（上传 GitHub）
+## 仓库结构
 
-**整个 `D:\project\BusWhere` 就是仓库根目录，不是只传 `app/src/main`。** `app/src/main` 只是 Android 源码那一部分：
-
-| 路径 | 内容 | 是否入库 |
+| 路径 | 内容 |
 |---|---|---|
-| `app/src/main/java/`、`res/`、`assets/`、`AndroidManifest.xml` | 全部 Java 代码、布局/样式/字符串/图标、内置地区表 `regions.json`、清单 | 入库 |
-| `app/build.gradle`、根 `build.gradle` / `settings.gradle` / `gradle.properties` | Android Studio 工程配置（无 Gradle 时也能用 `tools/build_apk.sh` 构建） | 入库 |
-| `tools/` | `build_apk.sh`、`strip_method_parameters.py`、`copy_cn_name.py`、`gen_buspedia_regions.py`、`make_icons.py`、`make_bus_icon.py`、`debug.keystore`（签名密钥，固定不变才能覆盖安装） | 入库 |
-| `docs/` | `DESIGN.md`（当前实现说明）、`FINDINGS.md`（调研/踩坑/实测） | 入库 |
-| `README.md`、`.gitignore` | 本文件、忽略规则 | 入库 |
-| `dist/regions.json` | 巴士派迪地区表（另需提交到 `BusWhere_Info` 仓库的 `update/regions.json`，App 设置页更新按钮拉取它） | 入库 |
+| `app/src/main/java/`、`res/`、`assets/`、`AndroidManifest.xml` | 全部 Java 代码、布局/样式/字符串/图标、内置地区表 `regions.json`、清单 |
+| `app/build.gradle`、根 `build.gradle` / `settings.gradle` / `gradle.properties` | Android Studio 工程配置（无 Gradle 时也能用 `tools/build_apk.sh` 构建） |
+| `tools/` | `build_apk.sh`、`strip_method_parameters.py`、`copy_cn_name.py`、`gen_buspedia_regions.py`、`make_icons.py`、`make_bus_icon.py`、`debug.keystore`（签名密钥，固定不变才能覆盖安装） |
+| `docs/` | `DESIGN.md`（当前实现说明）、`FINDINGS.md`（调研/踩坑/实测） |
+| `README.md`、`.gitignore` | 本文件、忽略规则 |
+| `dist/regions.json` | 巴士派迪地区表（另需提交到 `BusWhere_Info` 仓库的 `update/regions.json`，App 设置页更新按钮拉取它） |
 | `dist/*.apk`、`dist/*.idsig` | 本地构建产物 | **不入库**（`.gitignore` 忽略；分发用 GitHub Releases 附 `dist/车辆信息-<版本>.apk`） |
-| `build/`、`.workbuddy-ai/` | 编译中间产物、本地工作笔记 | 不入库 |
-
-推送：`git remote add origin <仓库地址>` → `git push -u origin main`（当前 git 历史：0.10.2 基线 `c0a8f67` 起逐版提交）。
+| `build/`、`.workbuddy-ai/` | 编译中间产物、本地工作笔记 |
 
 ## 版本记录
 
